@@ -30,9 +30,7 @@
             </defs>
           </svg>
         </span>
-        <span class="brand-text">
-          <b>JH</b> NEWS<span class="brand-slash">/</span>
-        </span>
+        <span class="brand-text"><b>JH</b> NEWS<span class="brand-slash">/</span></span>
       </a>
 
       <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
@@ -170,7 +168,7 @@
             <kbd>Ctrl K</kbd>
           </label>
           <button class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-advanced">
-            Filtros <span class="chev">▾</span>
+            Filtros <span class="chev" aria-hidden="true">▾</span>
           </button>
         </div>
 
@@ -201,7 +199,7 @@
           <button class="filter-reset" id="filter-reset">Limpar filtros</button>
         </div>
 
-        <!-- Chips de categoria (scroll horizontal mobile) -->
+        <!-- Chips de categoria -->
         <div class="news-tabs" id="category-tabs" role="tablist" aria-label="Categorias">
           <button class="category active" data-category="Todas">Tudo</button>
           <button class="category" data-category="Brasil">Brasil</button>
@@ -225,8 +223,9 @@
           <p>Tente outra categoria, período ou palavra de busca.</p>
         </div>
 
+        <!-- Ver mais / Ver menos — controlados pelo JS via .hidden -->
         <div class="more-row">
-          <button class="load-more hidden" id="load-more">Ver mais matérias ↓</button>
+          <button class="load-more" id="load-more">Ver mais matérias ↓</button>
           <button class="load-less hidden" id="load-less">Ver menos ↑</button>
         </div>
       </section>
