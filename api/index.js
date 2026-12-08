@@ -26,6 +26,33 @@ const SUMMARY_REQUESTS = new Map();
 
 function setCacheHeaders(res, value) { res.setHeader("Cache-Control", value); }
 
+// ─── Sanitização de texto vindo do RSS ───
+// Remove tags, entidades HTML, caracteres de controle, emojis problemáticos e espaços extras.
+function cleanText(value = "") {
+  return String(value)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => {
+      const code = Number(n);
+      return code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/&#x([\da-f]+);/gi, (_, n) => {
+      const code = parseInt(n, 16);
+      return code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+    })
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s([.,;:!?])/g, "$1")
+    .trim();
+}
+
 function decodeXml(value = "") {
   let text = value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
   for (let pass = 0; pass < 2; pass++) {
@@ -58,7 +85,7 @@ function parseNewsItem(block, category) {
   try { if (new URL(link).protocol !== "https:") return null; } catch { return null; }
   return {
     title,
-    description: description.slice(0, 480),
+    description: description.slice(0, 520),
     link, category,
     source: source || new URL(link).hostname.replace(/^www\./, ""),
     publishedAt: publishedAt || new Date().toISOString()
@@ -85,7 +112,7 @@ async function fetchNews() {
     try {
       const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
       const response = await fetch(url, {
-        headers: { "User-Agent": "JHNews/3.0" },
+        headers: { "User-Agent": "JHNews/4.0" },
         signal: AbortSignal.timeout(8000)
       });
       if (!response.ok) return [];
@@ -329,7 +356,6 @@ function clientApp() {
   let activeSource = "all";
   let showAll = false;
   const PAGE = 6;
-  let visibleCount = PAGE;
   let marketData = null;
   let activeMarketFilter = "all";
 
@@ -347,27 +373,6 @@ function clientApp() {
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
-
-  // limpeza client-side extra (garante que nada escape)
-  function cleanText(value = "") {
-  return String(value)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/<[^>]*>/g, " ")
-    // remove caracteres de controle / mojibake comuns
-    .replace(/[\u0000-\u001F\u007F]/g, " ")
-    .replace(/[ÃÂ][\u0080-\u00BF]/g, " ")
-    // remove emojis quebrados / símbolos estranhos deixados por RSS
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
-    // normaliza espaços e pontuação
-    .replace(/\s+/g, " ")
-    .replace(/\s([.,;:!?])/g, "$1")
-    .trim();
-}
 
   function relTime(date) {
     const min = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
@@ -453,10 +458,9 @@ function clientApp() {
 
     emptyState.classList.toggle("hidden", list.length > 0);
 
-    // Ver mais / ver menos
     const hasMore = list.length > PAGE;
-    loadMoreBtn.classList.toggle("hidden", !hasMore || showAll);
-    loadLessBtn.classList.toggle("hidden", !showAll);
+    if (loadMoreBtn) loadMoreBtn.classList.toggle("hidden", !hasMore || showAll);
+    if (loadLessBtn) loadLessBtn.classList.toggle("hidden", !showAll);
 
     const counter = $("#news-count");
     if (counter) counter.textContent = list.length
@@ -468,7 +472,7 @@ function clientApp() {
 
   async function loadNews() {
     const btn = $("#news-refresh");
-    btn.classList.add("loading");
+    btn?.classList.add("loading");
     setFeedStatus("Buscando publicações recentes…", true);
     try {
       const r = await fetch("/api?endpoint=news");
@@ -482,14 +486,14 @@ function clientApp() {
       $("#last-updated").textContent = `Notícias · ${time}`;
       setFeedStatus("");
       buildSourceOptions();
-    } catch {
+    } catch (err) {
       articles = [];
       setFeedStatus("Não foi possível carregar as notícias agora. Tente novamente em instantes.");
+      console.error("[JH NEWS] loadNews falhou:", err);
     }
     showAll = false;
-    visibleCount = PAGE;
     renderNews();
-    btn.classList.remove("loading");
+    btn?.classList.remove("loading");
   }
 
   function marketCardHTML(item) {
@@ -579,7 +583,7 @@ function clientApp() {
 
   async function loadMarket(force = false) {
     const btn = $("#market-refresh");
-    btn.classList.add("spinning");
+    btn?.classList.add("spinning");
     try {
       const r = await fetch(`/api?endpoint=market${force ? "&fresh=1" : ""}`);
       const data = await r.json();
@@ -589,7 +593,7 @@ function clientApp() {
       $("#market-updated").textContent = "FONTE INDISPONÍVEL";
       $("#market-note").textContent = "Valores não são estimados nem substituídos por dados fictícios.";
     } finally {
-      btn.classList.remove("spinning");
+      btn?.classList.remove("spinning");
     }
   }
 
@@ -644,7 +648,7 @@ function clientApp() {
         body: JSON.stringify({ title: item.title, description: item.description || "", category: item.category })
       });
       const data = await r.json();
-      const text = cleanText(data.summary || item.description || item.title);
+      const text = String(data.summary || item.description || item.title).trim();
       const html = data.mode === "ai"
         ? text.split("•").filter(Boolean).map(p => `<span class="sum-block">${esc(p.trim())}</span>`).join("")
         : esc(text);
@@ -660,12 +664,15 @@ function clientApp() {
   }
 
   // ══ DATA ══
-  $("#today-date").textContent = new Intl.DateTimeFormat("pt-BR", {
-    weekday: "long", day: "2-digit", month: "long", timeZone: "America/Sao_Paulo"
-  }).format(new Date()).toLocaleUpperCase("pt-BR");
+  const todayEl = $("#today-date");
+  if (todayEl) {
+    todayEl.textContent = new Intl.DateTimeFormat("pt-BR", {
+      weekday: "long", day: "2-digit", month: "long", timeZone: "America/Sao_Paulo"
+    }).format(new Date()).toLocaleUpperCase("pt-BR");
+  }
 
   // ══ EVENTOS ══
-  $("#category-tabs").addEventListener("click", e => {
+  $("#category-tabs")?.addEventListener("click", e => {
     const b = e.target.closest(".category");
     if (!b) return;
     activeCategory = b.dataset.category;
@@ -673,7 +680,7 @@ function clientApp() {
     showAll = false; renderNews();
   });
 
-  $("#search-input").addEventListener("input", () => { showAll = false; renderNews(); });
+  $("#search-input")?.addEventListener("input", () => { showAll = false; renderNews(); });
   $("#period-filter")?.addEventListener("change", e => { activePeriod = e.target.value; showAll = false; renderNews(); });
   $("#sort-filter")?.addEventListener("change", e => { activeSort = e.target.value; showAll = false; renderNews(); });
   $("#source-filter")?.addEventListener("change", e => { activeSource = e.target.value; showAll = false; renderNews(); });
@@ -683,7 +690,7 @@ function clientApp() {
     const panel = $("#filters-advanced");
     const open = btn.getAttribute("aria-expanded") === "true";
     btn.setAttribute("aria-expanded", String(!open));
-    panel.hidden = open;
+    if (panel) panel.hidden = open;
   });
 
   $("#filter-reset")?.addEventListener("click", () => {
@@ -704,8 +711,8 @@ function clientApp() {
     document.getElementById("noticias")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  $("#news-refresh").addEventListener("click", loadNews);
-  $("#market-refresh").addEventListener("click", () => loadMarket(true));
+  $("#news-refresh")?.addEventListener("click", loadNews);
+  $("#market-refresh")?.addEventListener("click", () => loadMarket(true));
 
   $("#market-filters")?.addEventListener("click", e => {
     const b = e.target.closest(".mfilter");
@@ -715,11 +722,11 @@ function clientApp() {
     if (marketData) renderMarket(marketData);
   });
 
-  grid.addEventListener("click", e => {
+  grid?.addEventListener("click", e => {
     const c = e.target.closest(".news-card");
     if (c) openArticle(articles[Number(c.dataset.index)]);
   });
-  grid.addEventListener("keydown", e => {
+  grid?.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const c = e.target.closest(".news-card");
     if (!c) return;
@@ -727,13 +734,13 @@ function clientApp() {
     openArticle(articles[Number(c.dataset.index)]);
   });
 
-  $("#dialog-close").addEventListener("click", () => $("#article-dialog").close());
-  $("#article-dialog").addEventListener("click", e => {
+  $("#dialog-close")?.addEventListener("click", () => $("#article-dialog").close());
+  $("#article-dialog")?.addEventListener("click", e => {
     if (e.target === $("#article-dialog")) $("#article-dialog").close();
   });
 
   // Tema
-  $("#theme-toggle").addEventListener("click", () => {
+  $("#theme-toggle")?.addEventListener("click", () => {
     document.body.classList.toggle("light-mode");
     localStorage.setItem("jh-theme", document.body.classList.contains("light-mode") ? "light" : "dark");
   });
@@ -817,7 +824,8 @@ export default async function handler(req, res) {
       return await handleSummary(req, res);
     }
     return res.status(404).json({ error: "Endpoint não encontrado" });
-  } catch {
+  } catch (e) {
+    console.error("[JH NEWS] erro no handler:", e);
     return res.status(502).json({ error: "Não foi possível buscar os dados agora." });
   }
 }
