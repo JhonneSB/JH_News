@@ -27,15 +27,28 @@ function cacheHeaders(res, value) {
 }
 
 function decodeXml(value = "") {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, number) => String.fromCharCode(Number(number)))
+  let text = value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+
+  // Decodifica as entidades antes de remover o HTML recebido no RSS.
+  for (let pass = 0; pass < 2; pass++) {
+    text = text
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&#(\d+);/g, (_, number) =>
+        String.fromCodePoint(Number(number))
+      )
+      .replace(/&#x([\da-f]+);/gi, (_, number) =>
+        String.fromCodePoint(parseInt(number, 16))
+      );
+  }
+
+  return text
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
