@@ -2,58 +2,78 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#1a1d24" />
-  <meta name="description" content="JH NEWS — notícias, mercado financeiro, fundos imobiliários e clima em um painel pessoal." />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#14161c" />
+  <meta name="description" content="JH NEWS — notícias, mercado, FIIs e clima em um painel editorial pessoal." />
   <title>JH NEWS — informação com contexto</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/style.css" />
   <script src="/api?endpoint=client" defer></script>
 </head>
 <body>
   <div class="app-shell">
+
+    <!-- ══ TOPBAR ══ -->
     <header class="topbar">
-      <a class="brand" href="#inicio" aria-label="JH NEWS início">
-        <span class="brand-symbol">JH<span>•</span></span>
-        <span>NEWS<span class="brand-slash">/</span></span>
+      <a class="brand" href="#inicio" aria-label="JH NEWS — início">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+            <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#g1)"/>
+            <path d="M11 12v16h4V12h-4Zm8 0v16h10v-4h-6V12h-4Z" fill="#0f1116"/>
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="40" y2="40">
+                <stop offset="0" stop-color="#f2c14e"/>
+                <stop offset="1" stop-color="#e89a3c"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <b>JH</b> NEWS<span class="brand-slash">/</span>
+        </span>
       </a>
-      <nav class="main-nav" id="main-nav" aria-label="Navegação">
+
+      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
         <a class="active" href="#inicio">Visão geral</a>
         <a href="#mercado">Mercado</a>
         <a href="#noticias">Notícias</a>
       </nav>
+
       <div class="topbar-actions">
         <span class="live-indicator"><i></i> Fontes conectadas</span>
-        <button class="icon-btn" id="theme-toggle" aria-label="Alternar tema" title="Alternar tema">◐</button>
-        <button class="icon-btn menu-btn" id="menu-toggle" aria-label="Abrir navegação">☰</button>
+        <button class="icon-btn" id="theme-toggle" aria-label="Alternar tema" title="Tema claro/escuro">
+          <span class="icon-sun">☀</span><span class="icon-moon">☾</span>
+        </button>
+        <button class="icon-btn menu-btn" id="menu-toggle" aria-label="Abrir menu" aria-expanded="false">
+          <span class="burger"><i></i><i></i><i></i></span>
+        </button>
       </div>
     </header>
 
     <main id="inicio">
-      <!-- HERO -->
+      <!-- ══ HERO ══ -->
       <section class="hero">
         <div class="hero-copy">
           <div class="eyebrow">
             <span class="eyebrow-dash"></span>
-            JH News
-            <span class="eyebrow-muted">/ Painel diário</span>
+            Painel diário <span class="eyebrow-muted">/ JH News</span>
           </div>
-          <h1>Informação para<br><em>decidir melhor.</em></h1>
-          <p>Notícias confiáveis, sinais do mercado, fundos imobiliários e o clima local — reunidos com contexto e síntese assistida.</p>
+          <h1>Contexto para<br><em>decidir melhor.</em></h1>
+          <p>Notícias verificadas, sinais do mercado, fundos imobiliários e o clima local — organizados com hierarquia e síntese assistida.</p>
           <div class="hero-meta">
             <span class="icon">◷</span>
-            <span id="today-date">Carregando data</span>
+            <span id="today-date">—</span>
             <span class="dot"></span>
-            <span id="last-updated">Atualizando dados</span>
+            <span id="last-updated">Atualizando…</span>
           </div>
         </div>
 
         <aside class="weather-panel" aria-label="Clima local">
           <div class="weather-head">
             <div>
-              <span class="kicker">Seu tempo</span>
+              <span class="kicker">Seu tempo agora</span>
               <h2>Timbó <span>· SC</span></h2>
             </div>
             <div class="weather-orb" aria-hidden="true">☼</div>
@@ -61,54 +81,54 @@
           <div class="weather-main">
             <strong id="weather-temp">--°</strong>
             <div class="desc">
-              <span id="weather-condition">Consultando previsão</span>
-              <small>Sensação de <b id="weather-feels">--°</b></small>
+              <span id="weather-condition">Consultando…</span>
+              <small>Sensação <b id="weather-feels">--°</b></small>
             </div>
           </div>
           <div class="weather-stats">
-            <div><small>Mínima</small><b id="weather-min">--°</b></div>
-            <div><small>Máxima</small><b id="weather-max">--°</b></div>
+            <div><small>Mín</small><b id="weather-min">--°</b></div>
+            <div><small>Máx</small><b id="weather-max">--°</b></div>
             <div><small>Chuva</small><b id="weather-rain">--%</b></div>
             <div><small>Umidade</small><b id="weather-humidity">--%</b></div>
           </div>
         </aside>
       </section>
 
-      <!-- KPIs -->
+      <!-- ══ KPIs ══ -->
       <section class="kpi-row" aria-label="Indicadores rápidos">
-        <div class="kpi">
+        <div class="kpi kpi-1">
           <div class="kpi-label"><i></i> Ibovespa</div>
           <div class="kpi-value" id="kpi-ibov">—</div>
           <div class="kpi-change" id="kpi-ibov-chg">—</div>
         </div>
-        <div class="kpi">
+        <div class="kpi kpi-2">
           <div class="kpi-label"><i></i> Dólar PTAX</div>
           <div class="kpi-value" id="kpi-usd">—</div>
           <div class="kpi-change" id="kpi-usd-chg">—</div>
         </div>
-        <div class="kpi">
+        <div class="kpi kpi-3">
           <div class="kpi-label"><i></i> Clima agora</div>
           <div class="kpi-value" id="kpi-weather">—</div>
           <div class="kpi-change">Timbó · SC</div>
         </div>
-        <div class="kpi">
+        <div class="kpi kpi-4">
           <div class="kpi-label"><i></i> Notícias</div>
           <div class="kpi-value" id="kpi-news">—</div>
           <div class="kpi-change">no filtro atual</div>
         </div>
       </section>
 
-      <!-- MERCADO -->
+      <!-- ══ MERCADO ══ -->
       <section class="market-section" id="mercado">
         <div class="section-head">
           <div>
             <div class="eyebrow"><span class="eyebrow-dash"></span> Termômetro do mercado</div>
             <h2>Mercado <em>financeiro</em></h2>
-            <p class="section-sub">Índices, câmbio e fundos imobiliários separados por tipo. Cada card mostra a hora exata da cotação.</p>
+            <p class="section-sub">Índices, câmbio e FIIs separados por tipo. Cada card mostra a hora exata da cotação.</p>
           </div>
           <div class="section-tools">
             <div class="stamp"><i></i><span id="market-updated">Buscando</span></div>
-            <button class="icon-btn" id="market-refresh" title="Atualizar cotações" aria-label="Atualizar cotações">↻</button>
+            <button class="icon-btn" id="market-refresh" title="Atualizar" aria-label="Atualizar cotações">↻</button>
           </div>
         </div>
 
@@ -124,24 +144,64 @@
           <div class="market-empty">Carregando dados do mercado…</div>
         </div>
         <div class="market-footnote">
-          <span id="market-note">Dados de referência, sujeitos ao horário e à frequência de atualização da fonte.</span>
+          <span id="market-note">Dados de referência, sujeitos ao horário e à frequência da fonte.</span>
           <a href="https://www.b3.com.br/pt_br/market-data-e-indices/" target="_blank" rel="noopener">Sobre dados da B3 ↗</a>
         </div>
       </section>
 
-      <!-- NOTÍCIAS -->
+      <!-- ══ NOTÍCIAS ══ -->
       <section class="news-section" id="noticias">
         <div class="section-head">
           <div>
             <div class="eyebrow"><span class="eyebrow-dash"></span> Informação com contexto</div>
             <h2>O que está <em>acontecendo</em></h2>
-            <p class="section-sub">Manchetes recentes com veículo, horário e link para a publicação original. Filtre por categoria, período ou busque um assunto.</p>
+            <p class="section-sub">Manchetes recentes com veículo, horário e link para a fonte. Filtre por categoria, período ou busque um assunto.</p>
           </div>
           <div class="section-tools">
-            <button class="icon-btn" id="news-refresh" title="Atualizar notícias" aria-label="Atualizar notícias">↻</button>
+            <button class="icon-btn" id="news-refresh" title="Atualizar" aria-label="Atualizar notícias">↻</button>
           </div>
         </div>
 
+        <!-- Busca + filtros -->
+        <div class="filters-bar">
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="search-input" type="search" placeholder="Buscar assunto, veículo ou palavra-chave…" aria-label="Buscar notícias" />
+            <kbd>Ctrl K</kbd>
+          </label>
+          <button class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-advanced">
+            Filtros <span class="chev">▾</span>
+          </button>
+        </div>
+
+        <div class="filters-advanced" id="filters-advanced" hidden>
+          <label class="filter-field">
+            <small>Período</small>
+            <select id="period-filter">
+              <option value="all">Todo período</option>
+              <option value="24h">Últimas 24h</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="30d">Últimos 30 dias</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <small>Ordenar</small>
+            <select id="sort-filter">
+              <option value="recent">Mais recentes</option>
+              <option value="oldest">Mais antigas</option>
+              <option value="source">Por fonte</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <small>Fonte</small>
+            <select id="source-filter">
+              <option value="all">Todas as fontes</option>
+            </select>
+          </label>
+          <button class="filter-reset" id="filter-reset">Limpar filtros</button>
+        </div>
+
+        <!-- Chips de categoria (scroll horizontal mobile) -->
         <div class="news-tabs" id="category-tabs" role="tablist" aria-label="Categorias">
           <button class="category active" data-category="Todas">Tudo</button>
           <button class="category" data-category="Brasil">Brasil</button>
@@ -154,46 +214,30 @@
           <button class="category" data-category="Saúde">Saúde</button>
         </div>
 
-        <div class="filters-row">
-          <label class="search-box">
-            <span>⌕</span>
-            <input id="search-input" type="search" placeholder="Buscar assunto, veículo ou palavra-chave..." aria-label="Buscar notícias" />
-            <kbd>Ctrl K</kbd>
-          </label>
-          <select class="filter-select" id="period-filter" aria-label="Filtrar por período">
-            <option value="all">Todo período</option>
-            <option value="24h">Últimas 24h</option>
-            <option value="7d">Últimos 7 dias</option>
-            <option value="30d">Últimos 30 dias</option>
-          </select>
-          <select class="filter-select" id="sort-filter" aria-label="Ordenar por">
-            <option value="recent">Mais recentes</option>
-            <option value="oldest">Mais antigas</option>
-            <option value="source">Por fonte</option>
-          </select>
-        </div>
-
         <div class="feed-status" id="feed-status"><span class="spinner"></span> Buscando publicações recentes…</div>
         <div class="news-count" id="news-count"></div>
 
         <div class="news-grid" id="news-grid" aria-live="polite"></div>
+
         <div class="empty-state hidden" id="empty-state">
           <span>✳</span>
           <h3>Nenhuma matéria por aqui</h3>
           <p>Tente outra categoria, período ou palavra de busca.</p>
         </div>
+
         <div class="more-row">
           <button class="load-more hidden" id="load-more">Ver mais matérias ↓</button>
+          <button class="load-less hidden" id="load-less">Ver menos ↑</button>
         </div>
       </section>
 
-      <!-- NOTA EDITORIAL -->
+      <!-- ══ NOTA EDITORIAL ══ -->
       <section class="editorial">
         <div class="editorial-icon">✳</div>
         <div>
           <span class="kicker">Leitura com contexto</span>
           <h2>O resumo ajuda. <em>A fonte importa.</em></h2>
-          <p>As sínteses por IA são apoio de leitura. Sempre confira a reportagem original antes de compartilhar ou tomar decisões.</p>
+          <p>As sínteses por IA são apoio de leitura. Confira sempre a reportagem original antes de compartilhar ou decidir.</p>
         </div>
         <div class="editorial-badge">
           <span>IA</span>
@@ -204,13 +248,30 @@
 
     <footer>
       <a class="brand" href="#inicio">
-        <span class="brand-symbol">JH<span>•</span></span>
-        <span>NEWS<span class="brand-slash">/</span></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="26" height="26" fill="none">
+            <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#g2)"/>
+            <path d="M11 12v16h4V12h-4Zm8 0v16h10v-4h-6V12h-4Z" fill="#0f1116"/>
+            <defs><linearGradient id="g2" x1="0" y1="0" x2="40" y2="40">
+              <stop offset="0" stop-color="#f2c14e"/><stop offset="1" stop-color="#e89a3c"/>
+            </linearGradient></defs>
+          </svg>
+        </span>
+        <span class="brand-text"><b>JH</b> NEWS<span class="brand-slash">/</span></span>
       </a>
-      <span>Informação em foco <b>·</b> Timbó, Santa Catarina</span>
-      <a href="#inicio">Voltar ao topo ↑</a>
+      <span>Informação em foco <b>·</b> Timbó, SC</span>
+      <a href="#inicio">Topo ↑</a>
     </footer>
   </div>
+
+  <!-- Botão flutuante voltar ao topo -->
+  <button class="back-to-top" id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">
+    <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+      <circle class="btt-track" cx="22" cy="22" r="20" />
+      <circle class="btt-progress" cx="22" cy="22" r="20" />
+    </svg>
+    <span aria-hidden="true">↑</span>
+  </button>
 
   <dialog id="article-dialog" class="article-dialog">
     <button class="dialog-close" id="dialog-close" aria-label="Fechar">×</button>

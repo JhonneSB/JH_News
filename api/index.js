@@ -49,15 +49,17 @@ function xmlTag(block, name) {
 }
 
 function parseNewsItem(block, category) {
-  const title = xmlTag(block, "title");
-  const description = xmlTag(block, "description");
+  const title = cleanText(xmlTag(block, "title"));
+  const description = cleanText(xmlTag(block, "description"));
   const link = xmlTag(block, "link");
-  const source = xmlTag(block, "source");
+  const source = cleanText(xmlTag(block, "source"));
   const publishedAt = xmlTag(block, "pubDate");
   if (!title || !link) return null;
   try { if (new URL(link).protocol !== "https:") return null; } catch { return null; }
   return {
-    title, description: description.slice(0, 520), link, category,
+    title,
+    description: description.slice(0, 480),
+    link, category,
     source: source || new URL(link).hostname.replace(/^www\./, ""),
     publishedAt: publishedAt || new Date().toISOString()
   };
@@ -317,19 +319,24 @@ function clientApp() {
   const grid = $("#news-grid");
   const feedStatus = $("#feed-status");
   const emptyState = $("#empty-state");
+  const loadMoreBtn = $("#load-more");
+  const loadLessBtn = $("#load-less");
 
   let articles = [];
   let activeCategory = "Todas";
   let activePeriod = "all";
   let activeSort = "recent";
-  let visibleCount = 9;
+  let activeSource = "all";
+  let showAll = false;
+  const PAGE = 6;
+  let visibleCount = PAGE;
   let marketData = null;
   let activeMarketFilter = "all";
 
   const ACCENTS = {
-    Brasil: "#d97742", Mundo: "#5b8fdc", Economia: "#c9a227",
-    Tecnologia: "#3d9db3", Cripto: "#e88b3d", Games: "#9b6ad6",
-    Anime: "#d4587f", Saúde: "#5c9a6f"
+    Brasil: "#e0705e", Mundo: "#6aa8e0", Economia: "#f2c14e",
+    Tecnologia: "#4f9d9d", Cripto: "#e89a3c", Games: "#a48ae0",
+    Anime: "#e07a94", Saúde: "#7ab88a"
   };
 
   const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
@@ -337,9 +344,30 @@ function clientApp() {
 
   function esc(v = "") {
     return String(v).replace(/[&<>"']/g, c => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
   }
+
+  // limpeza client-side extra (garante que nada escape)
+  function cleanText(value = "") {
+  return String(value)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/<[^>]*>/g, " ")
+    // remove caracteres de controle / mojibake comuns
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/[ÃÂ][\u0080-\u00BF]/g, " ")
+    // remove emojis quebrados / símbolos estranhos deixados por RSS
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+    // normaliza espaços e pontuação
+    .replace(/\s+/g, " ")
+    .replace(/\s([.,;:!?])/g, "$1")
+    .trim();
+}
 
   function relTime(date) {
     const min = Math.floor((Date.now() - new Date(date).getTime()) / 60000);
@@ -366,6 +394,17 @@ function clientApp() {
     feedStatus.classList.toggle("hidden", !msg);
   }
 
+  function buildSourceOptions() {
+    const sel = $("#source-filter");
+    if (!sel) return;
+    const prev = sel.value;
+    const sources = [...new Set(articles.map(a => a.source).filter(Boolean))].sort();
+    sel.innerHTML = `<option value="all">Todas as fontes</option>` +
+      sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    sel.value = sources.includes(prev) ? prev : "all";
+    activeSource = sel.value;
+  }
+
   function applyFilters() {
     const term = ($("#search-input")?.value || "").trim().toLocaleLowerCase("pt-BR");
     const now = Date.now();
@@ -373,6 +412,7 @@ function clientApp() {
 
     let list = articles.filter(item => {
       if (activeCategory !== "Todas" && item.category !== activeCategory) return false;
+      if (activeSource !== "all" && item.source !== activeSource) return false;
       if (term && !`${item.title} ${item.description} ${item.source}`.toLocaleLowerCase("pt-BR").includes(term)) return false;
       if (periodMs !== Infinity && (now - new Date(item.publishedAt).getTime()) > periodMs) return false;
       return true;
@@ -387,13 +427,14 @@ function clientApp() {
 
   function renderNews() {
     const list = applyFilters();
-    const shown = list.slice(0, visibleCount);
+    const shown = showAll ? list : list.slice(0, PAGE);
 
-    grid.innerHTML = shown.map(item => {
+    grid.innerHTML = shown.map((item, i) => {
       const idx = articles.indexOf(item);
-      const color = ACCENTS[item.category] || "#c9a227";
+      const color = ACCENTS[item.category] || "var(--amber)";
       return `<article class="news-card" data-index="${idx}" tabindex="0" role="button"
-        aria-label="Abrir matéria: ${esc(item.title)}" style="--card-accent:${color}">
+        aria-label="Abrir matéria: ${esc(item.title)}"
+        style="--card-accent:${color};animation-delay:${i * 25}ms">
         <div class="card-strip"></div>
         <div class="card-body">
           <div class="card-top">
@@ -411,10 +452,16 @@ function clientApp() {
     }).join("");
 
     emptyState.classList.toggle("hidden", list.length > 0);
-    $("#load-more").classList.toggle("hidden", shown.length >= list.length || !list.length);
+
+    // Ver mais / ver menos
+    const hasMore = list.length > PAGE;
+    loadMoreBtn.classList.toggle("hidden", !hasMore || showAll);
+    loadLessBtn.classList.toggle("hidden", !showAll);
 
     const counter = $("#news-count");
-    if (counter) counter.textContent = `${list.length} matéria${list.length === 1 ? "" : "s"}`;
+    if (counter) counter.textContent = list.length
+      ? `${list.length} matéria${list.length === 1 ? "" : "s"} · exibindo ${shown.length}`
+      : "Nenhum resultado";
     const kpi = $("#kpi-news");
     if (kpi) kpi.textContent = list.length || "—";
   }
@@ -434,11 +481,13 @@ function clientApp() {
       }).format(new Date(data.updatedAt || Date.now()));
       $("#last-updated").textContent = `Notícias · ${time}`;
       setFeedStatus("");
+      buildSourceOptions();
     } catch {
       articles = [];
       setFeedStatus("Não foi possível carregar as notícias agora. Tente novamente em instantes.");
     }
-    visibleCount = 9;
+    showAll = false;
+    visibleCount = PAGE;
     renderNews();
     btn.classList.remove("loading");
   }
@@ -464,7 +513,11 @@ function clientApp() {
         ${Number.isFinite(vac) ? `<span><small>VACÂNCIA</small><b>${nf.format(vac * 100)}%</b></span>` : ""}
       </div>` : "";
 
-    return `<article class="market-card" data-type="${esc(item.assetType || item.kind)}" style="--accent:${item.assetType === "currency" ? "#5b8fdc" : item.assetType === "index" ? "#c9a227" : "#5c9a6f"}">
+    const accent = item.assetType === "currency" ? "var(--sky)"
+      : item.assetType === "index" ? "var(--amber)"
+      : "var(--sage)";
+
+    return `<article class="market-card" data-type="${esc(item.assetType || item.kind)}" style="--accent:${accent}">
       <div class="market-card-top">
         <span class="market-symbol">${esc(item.symbol)}</span>
         <span class="market-type">${esc(item.kindLabel || "COTAÇÃO")}</span>
@@ -500,7 +553,6 @@ function clientApp() {
     }
 
     mg.innerHTML = cards.map(marketCardHTML).join("");
-
     $("#market-updated").textContent = data.updatedAt ? fmtTs(data.updatedAt) : "—";
     $("#market-note").textContent = data.message || `Fonte: ${data.source || "brapi.dev / BCB"}.`;
 
@@ -562,15 +614,14 @@ function clientApp() {
       $("#weather-rain").textContent = `${d.precipitation_probability_max?.[0] ?? 0}%`;
       $("#weather-humidity").textContent = `${Math.round(c.relative_humidity_2m)}%`;
       $(".weather-orb").textContent = c.weather_code >= 51 ? "☂" : c.weather_code >= 2 ? "☁" : "☼";
-      $("#weather-updated").textContent = c.time ? fmtTs(c.time) : "AGORA";
       if ($("#kpi-weather")) $("#kpi-weather").textContent = `${Math.round(c.temperature_2m)}°`;
     } catch {
       $("#weather-condition").textContent = "Previsão indisponível";
-      $("#weather-updated").textContent = "SEM DADOS";
     }
   }
 
   async function openArticle(item) {
+    if (!item) return;
     const dialog = $("#article-dialog");
     const content = $("#dialog-content");
     dialog.showModal();
@@ -593,7 +644,7 @@ function clientApp() {
         body: JSON.stringify({ title: item.title, description: item.description || "", category: item.category })
       });
       const data = await r.json();
-      const text = data.summary || item.description || item.title;
+      const text = cleanText(data.summary || item.description || item.title);
       const html = data.mode === "ai"
         ? text.split("•").filter(Boolean).map(p => `<span class="sum-block">${esc(p.trim())}</span>`).join("")
         : esc(text);
@@ -608,23 +659,51 @@ function clientApp() {
     }
   }
 
-  // EVENTOS
+  // ══ DATA ══
   $("#today-date").textContent = new Intl.DateTimeFormat("pt-BR", {
     weekday: "long", day: "2-digit", month: "long", timeZone: "America/Sao_Paulo"
   }).format(new Date()).toLocaleUpperCase("pt-BR");
 
+  // ══ EVENTOS ══
   $("#category-tabs").addEventListener("click", e => {
     const b = e.target.closest(".category");
     if (!b) return;
     activeCategory = b.dataset.category;
     $$(".category").forEach(t => t.classList.toggle("active", t === b));
+    showAll = false; renderNews();
+  });
+
+  $("#search-input").addEventListener("input", () => { showAll = false; renderNews(); });
+  $("#period-filter")?.addEventListener("change", e => { activePeriod = e.target.value; showAll = false; renderNews(); });
+  $("#sort-filter")?.addEventListener("change", e => { activeSort = e.target.value; showAll = false; renderNews(); });
+  $("#source-filter")?.addEventListener("change", e => { activeSource = e.target.value; showAll = false; renderNews(); });
+
+  $("#filters-toggle")?.addEventListener("click", e => {
+    const btn = e.currentTarget;
+    const panel = $("#filters-advanced");
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.setAttribute("aria-expanded", String(!open));
+    panel.hidden = open;
+  });
+
+  $("#filter-reset")?.addEventListener("click", () => {
+    activeCategory = "Todas"; activePeriod = "all"; activeSort = "recent"; activeSource = "all";
+    $$(".category").forEach((b, i) => b.classList.toggle("active", i === 0));
+    if ($("#period-filter")) $("#period-filter").value = "all";
+    if ($("#sort-filter")) $("#sort-filter").value = "recent";
+    if ($("#source-filter")) $("#source-filter").value = "all";
+    if ($("#search-input")) $("#search-input").value = "";
+    showAll = false;
     renderNews();
   });
 
-  $("#search-input").addEventListener("input", () => { visibleCount = 9; renderNews(); });
-  $("#period-filter")?.addEventListener("change", e => { activePeriod = e.target.value; visibleCount = 9; renderNews(); });
-  $("#sort-filter")?.addEventListener("change", e => { activeSort = e.target.value; visibleCount = 9; renderNews(); });
-  $("#load-more").addEventListener("click", () => { visibleCount += 6; renderNews(); });
+  loadMoreBtn?.addEventListener("click", () => { showAll = true; renderNews(); });
+  loadLessBtn?.addEventListener("click", () => {
+    showAll = false;
+    renderNews();
+    document.getElementById("noticias")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   $("#news-refresh").addEventListener("click", loadNews);
   $("#market-refresh").addEventListener("click", () => loadMarket(true));
 
@@ -653,21 +732,51 @@ function clientApp() {
     if (e.target === $("#article-dialog")) $("#article-dialog").close();
   });
 
+  // Tema
   $("#theme-toggle").addEventListener("click", () => {
     document.body.classList.toggle("light-mode");
     localStorage.setItem("jh-theme", document.body.classList.contains("light-mode") ? "light" : "dark");
   });
   if (localStorage.getItem("jh-theme") === "light") document.body.classList.add("light-mode");
 
-  $("#menu-toggle").addEventListener("click", () => $("#main-nav").classList.toggle("open"));
-  $$(".main-nav a").forEach(l => l.addEventListener("click", () => $("#main-nav").classList.remove("open")));
+  // Menu mobile
+  const menuBtn = $("#menu-toggle");
+  const mainNav = $("#main-nav");
+  menuBtn?.addEventListener("click", () => {
+    const open = mainNav.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+  $$(".main-nav a").forEach(l => l.addEventListener("click", () => {
+    mainNav.classList.remove("open");
+    menuBtn?.setAttribute("aria-expanded", "false");
+  }));
 
+  // Ctrl+K
   document.addEventListener("keydown", e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       $("#search-input")?.focus();
     }
   });
+
+  // Voltar ao topo flutuante com progresso
+  const btt = $("#back-to-top");
+  const bttProgress = btt?.querySelector(".btt-progress");
+  const CIRC = 2 * Math.PI * 20;
+  if (bttProgress) {
+    bttProgress.style.strokeDasharray = CIRC;
+    bttProgress.style.strokeDashoffset = CIRC;
+  }
+  function updateScrollUI() {
+    const scrollTop = window.scrollY;
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = docH > 0 ? Math.min(1, scrollTop / docH) : 0;
+    if (bttProgress) bttProgress.style.strokeDashoffset = CIRC * (1 - pct);
+    btt?.classList.toggle("visible", scrollTop > 300);
+  }
+  window.addEventListener("scroll", updateScrollUI, { passive: true });
+  updateScrollUI();
+  btt?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
   loadNews();
   loadMarket();
