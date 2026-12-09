@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#14161c" />
-  <meta name="description" content="JH NEWS — notícias, mercado, FIIs e clima em um painel editorial pessoal." />
+  <meta name="description" content="JH NEWS — painel editorial pessoal com notícias, mercado, fundos imobiliários, macro e clima da região de Timbó/SC." />
   <title>JH NEWS — informação com contexto</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +13,8 @@
   <script src="/api?endpoint=client" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#inicio">Pular para o conteúdo</a>
+
   <div class="app-shell">
 
     <!-- ══ TOPBAR ══ -->
@@ -37,6 +39,7 @@
         <a class="active" href="#inicio">Visão geral</a>
         <a href="#mercado">Mercado</a>
         <a href="#noticias">Notícias</a>
+        <a href="#clima">Clima</a>
       </nav>
 
       <div class="topbar-actions">
@@ -51,6 +54,7 @@
     </header>
 
     <main id="inicio">
+
       <!-- ══ HERO ══ -->
       <section class="hero">
         <div class="hero-copy">
@@ -59,7 +63,7 @@
             Painel diário <span class="eyebrow-muted">/ JH News</span>
           </div>
           <h1>Contexto para<br><em>decidir melhor.</em></h1>
-          <p>Notícias verificadas, sinais do mercado, fundos imobiliários e o clima local — organizados com hierarquia e síntese assistida.</p>
+          <p>Notícias verificadas, sinais do mercado, fundos imobiliários, macro brasileira e o clima local — organizados com hierarquia editorial e síntese assistida por IA.</p>
           <div class="hero-meta">
             <span class="icon">◷</span>
             <span id="today-date">—</span>
@@ -80,7 +84,7 @@
             <strong id="weather-temp">--°</strong>
             <div class="desc">
               <span id="weather-condition">Consultando…</span>
-              <small>Sensação <b id="weather-feels">--°</b></small>
+              <small>Sensação <b id="weather-feels">--°</b> · Vento <b id="weather-wind">--</b></small>
             </div>
           </div>
           <div class="weather-stats">
@@ -89,6 +93,7 @@
             <div><small>Chuva</small><b id="weather-rain">--%</b></div>
             <div><small>Umidade</small><b id="weather-humidity">--%</b></div>
           </div>
+          <div class="weather-forecast" id="weather-forecast" aria-label="Previsão próximos 5 dias"></div>
         </aside>
       </section>
 
@@ -105,14 +110,14 @@
           <div class="kpi-change" id="kpi-usd-chg">—</div>
         </div>
         <div class="kpi kpi-3">
-          <div class="kpi-label"><i></i> Clima agora</div>
-          <div class="kpi-value" id="kpi-weather">—</div>
-          <div class="kpi-change">Timbó · SC</div>
+          <div class="kpi-label"><i></i> SELIC</div>
+          <div class="kpi-value" id="kpi-selic">—</div>
+          <div class="kpi-change">meta anualizada</div>
         </div>
         <div class="kpi kpi-4">
-          <div class="kpi-label"><i></i> Notícias</div>
-          <div class="kpi-value" id="kpi-news">—</div>
-          <div class="kpi-change">no filtro atual</div>
+          <div class="kpi-label"><i></i> IPCA 12m</div>
+          <div class="kpi-value" id="kpi-ipca">—</div>
+          <div class="kpi-change">inflação acumulada</div>
         </div>
       </section>
 
@@ -121,8 +126,8 @@
         <div class="section-head">
           <div>
             <div class="eyebrow"><span class="eyebrow-dash"></span> Termômetro do mercado</div>
-            <h2>Mercado <em>financeiro</em></h2>
-            <p class="section-sub">Índices, câmbio e FIIs separados por tipo. Cada card mostra a hora exata da cotação.</p>
+            <h2>Carteira <em>monitorada</em></h2>
+            <p class="section-sub">Sua carteira de ações, FIIs, renda fixa e exposição internacional em um só lugar. Cada card mostra a hora exata da cotação — clique para ver a leitura do agente.</p>
           </div>
           <div class="section-tools">
             <div class="stamp"><i></i><span id="market-updated">Buscando</span></div>
@@ -132,10 +137,6 @@
 
         <div class="market-filters" id="market-filters" role="tablist" aria-label="Filtrar mercado">
           <button class="mfilter active" data-filter="all">Todos</button>
-          <button class="mfilter" data-filter="index">Índices</button>
-          <button class="mfilter" data-filter="currency">Câmbio</button>
-          <button class="mfilter" data-filter="fii-papel">FIIs · Papel</button>
-          <button class="mfilter" data-filter="fii-tijolo">FIIs · Tijolo</button>
         </div>
 
         <div class="market-grid" id="market-grid">
@@ -147,20 +148,47 @@
         </div>
       </section>
 
+      <!-- ══ MACRO ══ -->
+      <section class="macro-section" id="macro">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dash"></span> Contexto macro</div>
+            <h2>Indicadores <em>do Brasil</em></h2>
+            <p class="section-sub">SELIC, IPCA acumulado no ano e IPCA dos últimos 12 meses — direto do Banco Central.</p>
+          </div>
+        </div>
+        <div class="macro-grid">
+          <div class="macro-card">
+            <small>SELIC</small>
+            <strong id="macro-selic">—</strong>
+            <span>Taxa básica de juros (meta anualizada)</span>
+          </div>
+          <div class="macro-card">
+            <small>IPCA · ANO</small>
+            <strong id="macro-ipcaYtd">—</strong>
+            <span>Inflação acumulada no ano corrente</span>
+          </div>
+          <div class="macro-card">
+            <small>IPCA · 12 MESES</small>
+            <strong id="macro-ipca12">—</strong>
+            <span>Inflação acumulada em 12 meses</span>
+          </div>
+        </div>
+      </section>
+
       <!-- ══ NOTÍCIAS ══ -->
       <section class="news-section" id="noticias">
         <div class="section-head">
           <div>
             <div class="eyebrow"><span class="eyebrow-dash"></span> Informação com contexto</div>
             <h2>O que está <em>acontecendo</em></h2>
-            <p class="section-sub">Manchetes recentes com veículo, horário e link para a fonte. Filtre por categoria, período ou busque um assunto.</p>
+            <p class="section-sub">Manchetes recentes com veículo, horário e link para a fonte original. Filtre por categoria, período, fonte ou busque um assunto.</p>
           </div>
           <div class="section-tools">
             <button class="icon-btn" id="news-refresh" title="Atualizar" aria-label="Atualizar notícias">↻</button>
           </div>
         </div>
 
-        <!-- Busca + filtros -->
         <div class="filters-bar">
           <label class="search-box">
             <span aria-hidden="true">⌕</span>
@@ -192,14 +220,11 @@
           </label>
           <label class="filter-field">
             <small>Fonte</small>
-            <select id="source-filter">
-              <option value="all">Todas as fontes</option>
-            </select>
+            <select id="source-filter"><option value="all">Todas as fontes</option></select>
           </label>
           <button class="filter-reset" id="filter-reset">Limpar filtros</button>
         </div>
 
-        <!-- Chips de categoria -->
         <div class="news-tabs" id="category-tabs" role="tablist" aria-label="Categorias">
           <button class="category active" data-category="Todas">Tudo</button>
           <button class="category" data-category="Brasil">Brasil</button>
@@ -213,68 +238,91 @@
         </div>
 
         <div class="feed-status" id="feed-status"><span class="spinner"></span> Buscando publicações recentes…</div>
-        <div class="news-count" id="news-count"></div>
+        <div class="news-count" id="news-count">—</div>
 
-        <div class="news-grid" id="news-grid" aria-live="polite"></div>
+        <div class="news-grid" id="news-grid"></div>
 
         <div class="empty-state hidden" id="empty-state">
-          <span>✳</span>
-          <h3>Nenhuma matéria por aqui</h3>
-          <p>Tente outra categoria, período ou palavra de busca.</p>
+          <span>◇</span>
+          <h3>Nenhuma matéria encontrada</h3>
+          <p>Ajuste os filtros ou limpe a busca para ver todas as publicações.</p>
         </div>
 
-        <!-- Ver mais / Ver menos — controlados pelo JS via .hidden -->
         <div class="more-row">
-          <button class="load-more" id="load-more">Ver mais matérias ↓</button>
-          <button class="load-less hidden" id="load-less">Ver menos ↑</button>
+          <button class="load-more hidden" id="load-more">Ver mais matérias</button>
+          <button class="load-less hidden" id="load-less">Ver menos</button>
         </div>
       </section>
 
-      <!-- ══ NOTA EDITORIAL ══ -->
+      <!-- ══ CLIMA ══ -->
+      <section class="climate-section" id="clima">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dash"></span> Clima regional</div>
+            <h2>Timbó <em>e região</em></h2>
+            <p class="section-sub">Dados atualizados a cada 10 minutos pelo Open-Meteo. A previsão de 5 dias é recalculada com modelos regionais do Vale do Itajaí.</p>
+          </div>
+        </div>
+        <div class="climate-forecast-grid" id="climate-forecast">
+          <div class="climate-empty">Carregando previsão estendida…</div>
+        </div>
+      </section>
+
+      <!-- ══ EDITORIAL ══ -->
       <section class="editorial">
         <div class="editorial-icon">✳</div>
         <div>
-          <span class="kicker">Leitura com contexto</span>
-          <h2>O resumo ajuda. <em>A fonte importa.</em></h2>
-          <p>As sínteses por IA são apoio de leitura. Confira sempre a reportagem original antes de compartilhar ou decidir.</p>
+          <div class="kicker">Sobre o painel</div>
+          <h2>Informação com <em>método</em></h2>
+          <p>JH NEWS agrega notícias de fontes verificadas, cotações de mercado em tempo real e indicadores macro do Banco Central. As sínteses são geradas por IA com instruções editoriais rígidas: nada de invenção de dados, nada de opinião disfarçada de fato.</p>
         </div>
         <div class="editorial-badge">
-          <span>IA</span>
-          <small>Resumos<br>assistidos</small>
+          <span>JH</span>
+          <small>v5.0<br>painel pessoal</small>
         </div>
       </section>
     </main>
 
+    <!-- ══ FOOTER ══ -->
     <footer>
-      <a class="brand" href="#inicio">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="26" height="26" fill="none">
-            <rect x="1" y="1" width="38" height="38" rx="11" fill="url(#g2)"/>
-            <path d="M11 12v16h4V12h-4Zm8 0v16h10v-4h-6V12h-4Z" fill="#0f1116"/>
-            <defs><linearGradient id="g2" x1="0" y1="0" x2="40" y2="40">
-              <stop offset="0" stop-color="#f2c14e"/><stop offset="1" stop-color="#e89a3c"/>
-            </linearGradient></defs>
-          </svg>
+      <div class="footer-main">
+        <div class="footer-brand">
+          <b>JH</b> NEWS<span class="brand-slash">/</span>
+          <p>Painel editorial pessoal · Notícias, mercado, FIIs, macro e clima do Vale do Itajaí.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#mercado">Mercado</a>
+          <a href="#noticias">Notícias</a>
+          <a href="#macro">Indicadores</a>
+          <a href="#clima">Clima</a>
+        </div>
+      </div>
+      <div class="footer-credits">
+        <span>© <span id="year">2025</span> JH NEWS. Todos os direitos reservados.</span>
+        <span>Desenvolvido por
+          <!-- 👇 COLE AQUI O LINK DO SEU PORTFÓLIO -->
+          <a href="#" id="portfolio-link" target="_blank" rel="noopener noreferrer"><b>Carlos Jhonne</b></a>
         </span>
-        <span class="brand-text"><b>JH</b> NEWS<span class="brand-slash">/</span></span>
-      </a>
-      <span>Informação em foco <b>·</b> Timbó, SC</span>
-      <a href></a>
+      </div>
     </footer>
+
+    <button class="back-to-top" id="back-to-top" aria-label="Voltar ao topo">
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle class="btt-track" cx="22" cy="22" r="20"/>
+        <circle class="btt-progress" cx="22" cy="22" r="20"/>
+      </svg>
+      <span aria-hidden="true">↑</span>
+    </button>
   </div>
 
-  <!-- Botão flutuante voltar ao topo -->
-  <button class="back-to-top" id="back-to-top" aria-label="Voltar ao topo" title="Voltar ao topo">
-    <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-      <circle class="btt-track" cx="22" cy="22" r="20" />
-      <circle class="btt-progress" cx="22" cy="22" r="20" />
-    </svg>
-    <span aria-hidden="true">↑</span>
-  </button>
-
-  <dialog id="article-dialog" class="article-dialog">
+  <!-- ══ DIALOG ══ -->
+  <dialog class="article-dialog" id="article-dialog">
     <button class="dialog-close" id="dialog-close" aria-label="Fechar">×</button>
-    <div id="dialog-content" class="dialog-body"></div>
+    <div class="dialog-body" id="dialog-content"></div>
   </dialog>
+
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>
