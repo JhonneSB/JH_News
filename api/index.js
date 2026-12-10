@@ -320,13 +320,11 @@ function weatherMeta(code, isDay) {
 
 async function fetchWeather() {
   const hit = cached("weather", TTL.weather); if (hit) return hit;
-
   const url = "https://api.open-meteo.com/v1/forecast" +
     "?latitude=-26.8242&longitude=-49.2710" +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max" +
-    "&timezone=America%2FSao_Paulo&forecast_days=7";
-
+    "&timezone=America%2FSao_Paulo&forecast_days=6";
   const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error("Previsão indisponível");
   const data = await r.json();
@@ -334,56 +332,22 @@ async function fetchWeather() {
   const isDay = data.current?.is_day;
   const currentMeta = weatherMeta(data.current?.weather_code, isDay);
   const daily = data.daily || {};
-
-  // Constrói array com TODOS os dias retornados (mínimo 6, ideal 7)
   const days = [];
-  const totalDays = (daily.time || []).length;
-  for (let i = 0; i < totalDays; i++) {
-    const code = daily.weather_code?.[i];
-    const meta = weatherMeta(code, 1);
+  for (let i = 0; i < 6; i++) {
+    const code = daily.weather_code?.[i]; const meta = weatherMeta(code, 1);
     days.push({
-      date: daily.time?.[i],
-      tempMax: daily.temperature_2m_max?.[i] ?? null,
-      tempMin: daily.temperature_2m_min?.[i] ?? null,
-      feelsMax: daily.apparent_temperature_max?.[i] ?? null,
-      feelsMin: daily.apparent_temperature_min?.[i] ?? null,
-      precipitationSum: daily.precipitation_sum?.[i] ?? 0,
-      rainChance: daily.precipitation_probability_max?.[i] ?? 0,
-      windMax: daily.wind_speed_10m_max?.[i] ?? null,
-      uv: daily.uv_index_max?.[i] ?? null,
-      sunrise: daily.sunrise?.[i] ?? null,
-      sunset: daily.sunset?.[i] ?? null,
-      code,
-      label: meta.label,
-      icon: meta.icon
-    });
-  }
-
-  // Garante exatamente 5 dias de previsão futura (a partir de amanhã)
-  const futureDays = days.slice(1); // exclui hoje
-  while (futureDays.length < 5) {
-    futureDays.push({
-      date: new Date(Date.now() + (futureDays.length + 1) * 86400000).toISOString().slice(0, 10),
-      tempMax: null, tempMin: null, feelsMax: null, feelsMin: null,
-      precipitationSum: 0, rainChance: 0, windMax: null, uv: null,
-      sunrise: null, sunset: null, code: null,
-      label: "Sem dados", icon: "·"
+      date: daily.time?.[i], tempMax: daily.temperature_2m_max?.[i], tempMin: daily.temperature_2m_min?.[i],
+      feelsMax: daily.apparent_temperature_max?.[i], feelsMin: daily.apparent_temperature_min?.[i],
+      precipitationSum: daily.precipitation_sum?.[i], rainChance: daily.precipitation_probability_max?.[i],
+      windMax: daily.wind_speed_10m_max?.[i], uv: daily.uv_index_max?.[i],
+      sunrise: daily.sunrise?.[i], sunset: daily.sunset?.[i], code, label: meta.label, icon: meta.icon
     });
   }
 
   const value = {
-    current: {
-      ...data.current,
-      label: currentMeta.label,
-      icon: currentMeta.icon,
-      is_day: isDay,
-      windKmh: data.current?.wind_speed_10m,
-      uv: data.current?.uv_index
-    },
-    today: days[0] || null,
-    forecast: futureDays.slice(0, 5),
-    updatedAt: new Date().toISOString(),
-    location: { name: "Timbó · SC", lat: -26.8242, lon: -49.2710 }
+    current: { ...data.current, label: currentMeta.label, icon: currentMeta.icon, is_day: isDay, windKmh: data.current?.wind_speed_10m, uv: data.current?.uv_index },
+    today: days[0], forecast: days.slice(1, 6),
+    updatedAt: new Date().toISOString(), location: { name: "Timbó · SC", lat: -26.8242, lon: -49.2710 }
   };
   storeCache("weather", value);
   return value;
