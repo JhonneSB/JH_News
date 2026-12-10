@@ -1,77 +1,95 @@
-// JH NEWS v8 — API unificada (Vercel Serverless)
+// JH NEWS v9 — API unificada (Vercel Serverless)
 // Env: BRAPI_API_KEY, OPENAI_API_KEY (opcional), OPENAI_MODEL (opcional)
 
+/* ───────────────────────── CONFIG ───────────────────────── */
+
 const NEWS_CATEGORIES = [
-  { category: "Brasil",     query: "Brasil política governo economia sociedade (site:g1.globo.com OR site:agenciabrasil.ebc.com.br OR site:reuters.com OR site:folha.uol.com.br OR site:estadao.com.br) when:2d", weight: 3 },
-  { category: "Mundo",      query: "mundo internacional geopolítica conflito diplomacia (site:reuters.com OR site:bbc.com OR site:apnews.com OR site:dw.com OR site:aljazeera.com) when:2d", weight: 3 },
-  { category: "Economia",   query: "economia mercado financeiro Brasil juros inflação selic ibovespa (site:valor.globo.com OR site:infomoney.com.br OR site:reuters.com OR site:agenciabrasil.ebc.com.br OR site:exame.com) when:2d", weight: 3 },
+  { category: "Brasil", query: "Brasil política governo economia sociedade (site:g1.globo.com OR site:agenciabrasil.ebc.com.br OR site:reuters.com OR site:folha.uol.com.br OR site:estadao.com.br) when:2d", weight: 3 },
+  { category: "Mundo", query: "mundo internacional geopolítica conflito diplomacia (site:reuters.com OR site:bbc.com OR site:apnews.com OR site:dw.com OR site:aljazeera.com) when:2d", weight: 3 },
+  { category: "Economia", query: "economia mercado financeiro Brasil juros inflação selic ibovespa (site:valor.globo.com OR site:infomoney.com.br OR site:reuters.com OR site:agenciabrasil.ebc.com.br OR site:exame.com) when:2d", weight: 3 },
   { category: "Tecnologia", query: "tecnologia inteligência artificial ciência inovação startups (site:reuters.com OR site:canaltech.com.br OR site:tecmundo.com.br OR site:theverge.com OR site:technologyreview.com) when:2d", weight: 2 },
-  { category: "Cripto",     query: "bitcoin ethereum criptomoedas blockchain mercado cripto (site:coindesk.com OR site:cointelegraph.com.br OR site:infomoney.com.br OR site:theblock.co) when:3d", weight: 2 },
-  { category: "Games",      query: "games videogames indústria jogos lançamentos nintendo playstation xbox (site:theenemy.com.br OR site:ign.com OR site:gamesindustry.biz OR site:eurogamer.net) when:3d", weight: 2 },
-  { category: "Anime",      query: "anime mangá crunchyroll novidades temporada (site:omelete.com.br OR site:crunchyroll.com OR site:animenewsnetwork.com) when:3d", weight: 2 },
-  { category: "Saúde",      query: "saúde bem-estar medicina pesquisa científica (site:g1.globo.com OR site:reuters.com OR site:bbc.com OR site:fiocruz.br) when:3d", weight: 2 }
+  { category: "Cripto", query: "bitcoin ethereum criptomoedas blockchain mercado cripto (site:coindesk.com OR site:cointelegraph.com.br OR site:infomoney.com.br OR site:theblock.co) when:3d", weight: 2 },
+  { category: "Games", query: "games videogames indústria jogos lançamentos nintendo playstation xbox (site:theenemy.com.br OR site:ign.com OR site:gamesindustry.biz OR site:eurogamer.net) when:3d", weight: 2 },
+  { category: "Anime", query: "anime mangá crunchyroll novidades temporada (site:omelete.com.br OR site:crunchyroll.com OR site:animenewsnetwork.com) when:3d", weight: 2 },
+  { category: "Saúde", query: "saúde bem-estar medicina pesquisa científica (site:g1.globo.com OR site:reuters.com OR site:bbc.com OR site:fiocruz.br) when:3d", weight: 2 }
 ];
 
 const MARKET_GROUPS = [
-  { id: "index", label: "Índices", assetType: "index", assets: [
-    { symbol: "^BVSP", name: "Ibovespa", kind: "index", assetType: "index", kindLabel: "ÍNDICE B3" }
-  ]},
-  { id: "currency", label: "Câmbio", assetType: "currency", assets: [
-    { symbol: "USD/BRL", name: "Dólar PTAX", kind: "currency", assetType: "currency", kindLabel: "BANCO CENTRAL" }
-  ]},
-  { id: "acoes", label: "Ações", assetType: "stock", assets: [
-    { symbol: "VALE3", name: "Vale", kind: "stock", assetType: "stock", kindLabel: "MINERAÇÃO" },
-    { symbol: "KLBN4", name: "Klabin", kind: "stock", assetType: "stock", kindLabel: "PAPEL/CELULOSE" },
-    { symbol: "SLCE3", name: "SLC Agrícola", kind: "stock", assetType: "stock", kindLabel: "AGRO" },
-    { symbol: "GMAT3", name: "Grupo Mateus", kind: "stock", assetType: "stock", kindLabel: "VAREJO" },
-    { symbol: "KEPL3", name: "Kepler Weber", kind: "stock", assetType: "stock", kindLabel: "INDÚSTRIA" },
-    { symbol: "FESA4", name: "Ferbasa", kind: "stock", assetType: "stock", kindLabel: "SIDERURGIA" },
-    { symbol: "WIZC3", name: "Wiz Co", kind: "stock", assetType: "stock", kindLabel: "SEGUROS" },
-    { symbol: "BRBI11", name: "BRBI11", kind: "stock", assetType: "stock", kindLabel: "BANCO" }
-  ]},
-  { id: "fii-papel", label: "FIIs · Papel", assetType: "fii-papel", assets: [
-    { symbol: "MXRF11", name: "Maxi Renda", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "KNCR11", name: "Kinea Rendimentos", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "CPTS11", name: "Capitânia Securities", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "RBRX11", name: "RBR Rendimentos", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "RZAK11", name: "Riza Akin", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "XPCI11", name: "XP Crédito Imob.", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "BTCI11", name: "BTG Crédito", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
-    { symbol: "BTHF11", name: "BTG High Yield", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" }
-  ]},
-  { id: "fii-tijolo", label: "FIIs · Tijolo", assetType: "fii-tijolo", assets: [
-    { symbol: "HGLG11", name: "Pátria Logística", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
-    { symbol: "XPML11", name: "XP Malls", kind: "fii", assetType: "fii-tijolo", kindLabel: "SHOPPINGS" },
-    { symbol: "VISC11", name: "Vinci Shopping", kind: "fii", assetType: "fii-tijolo", kindLabel: "SHOPPINGS" },
-    { symbol: "VILG11", name: "Vinci Logística", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
-    { symbol: "PVBI11", name: "PVBI Faria Lima", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." },
-    { symbol: "JSRE11", name: "JS Real Estate", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." },
-    { symbol: "XPLG11", name: "XP Log", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
-    { symbol: "BRCR11", name: "BTG Pactual Corp.", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." }
-  ]},
-  { id: "fii-hibrido", label: "FIIs · Híbrido", assetType: "fii-hibrido", assets: [
-    { symbol: "TRXF11", name: "TRX Real Estate", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "RBVA11", name: "Rio Bravo Renda", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "MCRE11", name: "Mauá Capital Renda", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "VGIR11", name: "Valora RE III", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "CACR11", name: "Capitânia Reit", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "LIFE11", name: "Life Capital", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
-    { symbol: "PSEC11", name: "Pátria Securities", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" }
-  ]},
-  { id: "rendafixa", label: "Renda Fixa", assetType: "fixed-income", assets: [
-    { symbol: "CDII11", name: "Rio Bravo CDI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · CDI" },
-    { symbol: "CPTI11", name: "Capitânia CPI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · IPCA" },
-    { symbol: "KDIF11", name: "Kinea DI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · DI" }
-  ]},
-  { id: "internacional", label: "Internacional", assetType: "international", assets: [
-    { symbol: "GOLD11", name: "Trend Ouro", kind: "etf", assetType: "international", kindLabel: "ETF · OURO" },
-    { symbol: "WRLD11", name: "Investo Global", kind: "etf", assetType: "international", kindLabel: "ETF · GLOBAL" }
-  ]}
+  {
+    id: "index", label: "Índices", assetType: "index", assets: [
+      { symbol: "^BVSP", name: "Ibovespa", kind: "index", assetType: "index", kindLabel: "ÍNDICE B3" }
+    ]
+  },
+  {
+    id: "currency", label: "Câmbio", assetType: "currency", assets: [
+      { symbol: "USD/BRL", name: "Dólar PTAX", kind: "currency", assetType: "currency", kindLabel: "BANCO CENTRAL" }
+    ]
+  },
+  {
+    id: "acoes", label: "Ações", assetType: "stock", assets: [
+      { symbol: "VALE3", name: "Vale", kind: "stock", assetType: "stock", kindLabel: "MINERAÇÃO" },
+      { symbol: "KLBN4", name: "Klabin", kind: "stock", assetType: "stock", kindLabel: "PAPEL/CELULOSE" },
+      { symbol: "SLCE3", name: "SLC Agrícola", kind: "stock", assetType: "stock", kindLabel: "AGRO" },
+      { symbol: "GMAT3", name: "Grupo Mateus", kind: "stock", assetType: "stock", kindLabel: "VAREJO" },
+      { symbol: "KEPL3", name: "Kepler Weber", kind: "stock", assetType: "stock", kindLabel: "INDÚSTRIA" },
+      { symbol: "FESA4", name: "Ferbasa", kind: "stock", assetType: "stock", kindLabel: "SIDERURGIA" },
+      { symbol: "WIZC3", name: "Wiz Co", kind: "stock", assetType: "stock", kindLabel: "SEGUROS" },
+      { symbol: "BRBI11", name: "BRBI11", kind: "stock", assetType: "stock", kindLabel: "BANCO" }
+    ]
+  },
+  {
+    id: "fii-papel", label: "FIIs · Papel", assetType: "fii-papel", assets: [
+      { symbol: "MXRF11", name: "Maxi Renda", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "KNCR11", name: "Kinea Rendimentos", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "CPTS11", name: "Capitânia Securities", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "RBRX11", name: "RBR Rendimentos", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "RZAK11", name: "Riza Akin", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "XPCI11", name: "XP Crédito Imob.", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "BTCI11", name: "BTG Crédito", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
+      { symbol: "BTHF11", name: "BTG High Yield", kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" }
+    ]
+  },
+  {
+    id: "fii-tijolo", label: "FIIs · Tijolo", assetType: "fii-tijolo", assets: [
+      { symbol: "HGLG11", name: "Pátria Logística", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
+      { symbol: "XPML11", name: "XP Malls", kind: "fii", assetType: "fii-tijolo", kindLabel: "SHOPPINGS" },
+      { symbol: "VISC11", name: "Vinci Shopping", kind: "fii", assetType: "fii-tijolo", kindLabel: "SHOPPINGS" },
+      { symbol: "VILG11", name: "Vinci Logística", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
+      { symbol: "PVBI11", name: "PVBI Faria Lima", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." },
+      { symbol: "JSRE11", name: "JS Real Estate", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." },
+      { symbol: "XPLG11", name: "XP Log", kind: "fii", assetType: "fii-tijolo", kindLabel: "LOGÍSTICA" },
+      { symbol: "BRCR11", name: "BTG Pactual Corp.", kind: "fii", assetType: "fii-tijolo", kindLabel: "LAJES CORP." }
+    ]
+  },
+  {
+    id: "fii-hibrido", label: "FIIs · Híbrido", assetType: "fii-hibrido", assets: [
+      { symbol: "TRXF11", name: "TRX Real Estate", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "RBVA11", name: "Rio Bravo Renda", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "MCRE11", name: "Mauá Capital Renda", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "VGIR11", name: "Valora RE III", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "CACR11", name: "Capitânia Reit", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "LIFE11", name: "Life Capital", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" },
+      { symbol: "PSEC11", name: "Pátria Securities", kind: "fii", assetType: "fii-hibrido", kindLabel: "HÍBRIDO" }
+    ]
+  },
+  {
+    id: "rendafixa", label: "Renda Fixa", assetType: "fixed-income", assets: [
+      { symbol: "CDII11", name: "Rio Bravo CDI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · CDI" },
+      { symbol: "CPTI11", name: "Capitânia CPI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · IPCA" },
+      { symbol: "KDIF11", name: "Kinea DI", kind: "etf", assetType: "fixed-income", kindLabel: "ETF · DI" }
+    ]
+  },
+  {
+    id: "internacional", label: "Internacional", assetType: "international", assets: [
+      { symbol: "GOLD11", name: "Trend Ouro", kind: "etf", assetType: "international", kindLabel: "ETF · OURO" },
+      { symbol: "WRLD11", name: "Investo Global", kind: "etf", assetType: "international", kindLabel: "ETF · GLOBAL" }
+    ]
+  }
 ];
 
 const CACHE = new Map();
 const SUMMARY_REQUESTS = new Map();
-const TTL = { news: 5*60e3, market: 15*60e3, weather: 8*60e3, macro: 60*60e3 };
+const TTL = { news: 5 * 60e3, market: 15 * 60e3, weather: 8 * 60e3, macro: 60 * 60e3 };
 
 function setCacheHeaders(res, value) { res.setHeader("Cache-Control", value); }
 function cached(key, ttl) { const c = CACHE.get(key); return c && Date.now() - c.time < ttl ? c.value : null; }
@@ -126,7 +144,7 @@ async function fetchNews() {
   const feeds = await Promise.all(NEWS_CATEGORIES.map(async ({ category, query }) => {
     try {
       const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
-      const r = await fetch(url, { headers: { "User-Agent": "JHNews/8.0" }, signal: AbortSignal.timeout(9000) });
+      const r = await fetch(url, { headers: { "User-Agent": "JHNews/9.0" }, signal: AbortSignal.timeout(9000) });
       if (!r.ok) return { category, items: [] };
       const xml = await r.text();
       return { category, items: [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 12).map(m => parseNewsItem(m[1], category)).filter(Boolean) };
@@ -153,7 +171,7 @@ async function fetchNews() {
   return { items: result, countByCategory, total: result.length, updatedAt: new Date().toISOString(), source: "Google News RSS (diversificado)" };
 }
 
-/* ─── BRAPI: busca SEQUENCIAL para não estourar concorrência do plano gratuito ─── */
+/* ─── BRAPI sequencial ─── */
 async function brapiQuote(asset) {
   const token = process.env.BRAPI_API_KEY;
   if (!token) return null;
@@ -177,8 +195,8 @@ async function fetchFiiIndicators(symbols) {
         const url = `https://brapi.dev/api/v2/fii/indicators?symbols=${encodeURIComponent(batch.join(","))}`;
         const r = await fetch(url, { headers: { Authorization: `Bearer ${process.env.BRAPI_API_KEY}` }, signal: AbortSignal.timeout(8000) });
         if (r.ok) { const j = await r.json(); results.push(...(j.fiis || [])); }
-      } catch {}
-      await new Promise(r => setTimeout(r, 300)); // respeita concorrência
+      } catch { }
+      await new Promise(r => setTimeout(r, 300));
     }
     return results;
   } catch { return []; }
@@ -208,13 +226,12 @@ async function fetchMarket(force) {
   const fiiSymbols = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind === "fii").map(a => a.symbol);
   const fiiDetailsPromise = fetchFiiIndicators(fiiSymbols).catch(() => []);
 
-  // Busca SEQUENCIAL (o plano gratuito da brapi aceita só 1 requisição simultânea) [citation:1][citation:4]
   const allAssets = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind !== "currency");
   const quoteMap = new Map();
   for (const asset of allAssets) {
     const q = await brapiQuote(asset).catch(() => null);
     if (q) quoteMap.set(q.symbol, q);
-    await new Promise(r => setTimeout(r, 150)); // pausa entre requisições
+    await new Promise(r => setTimeout(r, 150));
   }
 
   const fiiDetails = await fiiDetailsPromise;
@@ -246,7 +263,7 @@ async function fetchMarket(force) {
   return value;
 }
 
-/* ─── MACRO: IPCA 12m via 13522, IPCA ano via composição da 433 ─── */
+/* ─── MACRO ─── */
 async function fetchSgs(seriesCode, lastN = 24) {
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${seriesCode}/dados/ultimos/${lastN}?formato=json`;
   try {
@@ -259,24 +276,17 @@ async function fetchSgs(seriesCode, lastN = 24) {
 
 async function fetchMacro() {
   const hit = cached("macro", TTL.macro); if (hit) return hit;
-
-  // SELIC = 432 (meta anualizada). IPCA 12m = 13522 (já acumulado). IPCA ano = compor 433 (mensal) do ano corrente.
   const [selicSeries, ipca12mSeries, ipcaMensalSeries] = await Promise.all([
-    fetchSgs(432, 1),
-    fetchSgs(13522, 1),
-    fetchSgs(433, 12)
+    fetchSgs(432, 1), fetchSgs(13522, 1), fetchSgs(433, 12)
   ]);
-
   const selicLatest = selicSeries.at(-1);
   const ipca12mLatest = ipca12mSeries.at(-1);
-
   let ipcaYtd = null;
   if (ipcaMensalSeries.length) {
     const year = new Date().getFullYear();
     const ytd = ipcaMensalSeries.filter(p => new Date(p.date).getFullYear() === year);
     if (ytd.length) ipcaYtd = (ytd.reduce((acc, p) => acc * (1 + p.value / 100), 1) - 1) * 100;
   }
-
   const value = {
     selic: { value: selicLatest?.value ?? null, date: selicLatest?.date ?? null, unit: "% a.a." },
     ipca12m: { value: ipca12mLatest?.value ?? null, date: ipca12mLatest?.date ?? null, unit: "%" },
@@ -325,7 +335,7 @@ async function fetchWeather() {
     "?latitude=-26.8242&longitude=-49.2710" +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max" +
-    "&timezone=America%2FSao_Paulo&forecast_days=7";
+    "&timezone=America%2FSao_Paulo&forecast_days=8";
 
   const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error("Previsão indisponível");
@@ -335,7 +345,6 @@ async function fetchWeather() {
   const currentMeta = weatherMeta(data.current?.weather_code, isDay);
   const daily = data.daily || {};
 
-  // Constrói array com TODOS os dias retornados (mínimo 6, ideal 7)
   const days = [];
   const totalDays = (daily.time || []).length;
   for (let i = 0; i < totalDays; i++) {
@@ -359,11 +368,12 @@ async function fetchWeather() {
     });
   }
 
-  // Garante exatamente 5 dias de previsão futura (a partir de amanhã)
-  const futureDays = days.slice(1); // exclui hoje
+  const futureDays = days.slice(1);
   while (futureDays.length < 5) {
+    const offset = futureDays.length + 1;
+    const fallbackDate = new Date(Date.now() + offset * 86400000);
     futureDays.push({
-      date: new Date(Date.now() + (futureDays.length + 1) * 86400000).toISOString().slice(0, 10),
+      date: fallbackDate.toISOString().slice(0, 10),
       tempMax: null, tempMin: null, feelsMax: null, feelsMin: null,
       precipitationSum: 0, rainChance: 0, windMax: null, uv: null,
       sunrise: null, sunset: null, code: null,
@@ -539,21 +549,17 @@ function clientApp() {
       filtersEl.innerHTML = `<button class="mfilter ${activeMarketGroup === "all" ? "active" : ""}" data-filter="all">Todos</button>` +
         groups.map(g => `<button class="mfilter ${activeMarketGroup === g.id ? "active" : ""}" data-filter="${esc(g.id)}">${esc(g.label)}</button>`).join("");
     }
-
     allMarketCards = [];
     const groups = data.groups || [];
     for (const g of groups) { if (activeMarketGroup !== "all" && g.id !== activeMarketGroup) continue; allMarketCards.push(...g.quotes); }
     if (!allMarketCards.length) { mg.innerHTML = '<div class="market-empty">Nenhuma cotação retornou para o filtro selecionado.</div>'; return; }
-
     const shown = showAllMarket ? allMarketCards : allMarketCards.slice(0, PAGE_MARKET);
     mg.innerHTML = shown.map(marketCardHTML).join("");
     const moreBtn = $("#market-load-more"), lessBtn = $("#market-load-less");
     if (moreBtn) moreBtn.classList.toggle("hidden", allMarketCards.length <= PAGE_MARKET || showAllMarket);
     if (lessBtn) lessBtn.classList.toggle("hidden", !showAllMarket);
-
     $("#market-updated").textContent = data.updatedAt ? fmtTs(data.updatedAt) : "—";
     $("#market-note").textContent = data.message || `Fonte: ${data.source || "brapi.dev / BCB"}.`;
-
     const ibov = data.index, usd = data.currency;
     if ($("#kpi-ibov")) { $("#kpi-ibov").textContent = ibov ? nf.format(ibov.price) : "—"; const k = $("#kpi-ibov-chg"); if (k && ibov && Number.isFinite(ibov.changePercent)) { const p = Number(ibov.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } }
     if ($("#kpi-usd")) { $("#kpi-usd").textContent = usd ? money.format(usd.price) : "—"; const k = $("#kpi-usd-chg"); if (k && usd && Number.isFinite(usd.changePercent)) { const p = Number(usd.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } }
@@ -655,7 +661,7 @@ function clientApp() {
   $("#sort-filter")?.addEventListener("change", e => { activeSort = e.target.value; showAllNews = false; renderNews(); });
   $("#source-filter")?.addEventListener("change", e => { activeSource = e.target.value; showAllNews = false; renderNews(); });
   $("#filters-toggle")?.addEventListener("click", e => { const btn = e.currentTarget; const panel = $("#filters-advanced"); const open = btn.getAttribute("aria-expanded") === "true"; btn.setAttribute("aria-expanded", String(!open)); if (panel) panel.hidden = open; });
-  $("#filter-reset")?.addEventListener("click", () => { activeCategory = "Todas"; activePeriod = "all"; activeSort = "recent"; activeSource = "all"; $$(".category").forEach((b, i) => b.classList.toggle("active", i === 0)); ["#period-filter", "#sort-filter", "#source-filter", "#search-input"].forEach(s => { const el = $(s); if (el) el.value = s === "#search-input" ? "" : (s === "#sort-filter" ? "recent" : "all"); }); showAllNews = false; renderNews(); });
+  $("#filter-reset")?.addEventListener("click", () => { activeCategory = "Todas"; activePeriod = "all"; activeSort = "recent"; activeSource = "all"; $$(".category").forEach((b, i) => b.classList.toggle("active", i === 0));["#period-filter", "#sort-filter", "#source-filter", "#search-input"].forEach(s => { const el = $(s); if (el) el.value = s === "#search-input" ? "" : (s === "#sort-filter" ? "recent" : "all"); }); showAllNews = false; renderNews(); });
 
   loadMoreBtn?.addEventListener("click", () => { showAllNews = true; renderNews(); });
   loadLessBtn?.addEventListener("click", () => { showAllNews = false; renderNews(); document.getElementById("noticias")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
