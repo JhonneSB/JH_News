@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
-   JH NEWS — Design System v5
-   Âmbar quente + petróleo + grafite. Refinado, denso, editorial.
+   JH NEWS — Design System v6
+   Âmbar quente + petróleo + grafite. Editorial, denso, funcional.
    ═══════════════════════════════════════════════════════════ */
 
 :root {
@@ -583,7 +583,6 @@ h1 em {
     font-variant-numeric: tabular-nums;
 }
 
-/* ══ PREVISÃO 5 DIAS (dentro do painel) ══ */
 .weather-forecast {
     margin-top: 14px;
     padding-top: 14px;
