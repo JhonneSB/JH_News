@@ -1,4 +1,4 @@
-// JH NEWS v8 — API unificada (Vercel Serverless)
+// JH NEWS v9 — API unificada (Vercel Serverless)
 // Env: BRAPI_API_KEY, OPENAI_API_KEY (opcional), OPENAI_MODEL (opcional)
 
 const NEWS_CATEGORIES = [
@@ -121,12 +121,12 @@ function dateForBcb(date) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", month: "2-digit", day: "2-digit", year: "numeric" }).format(date).replaceAll("/", "-");
 }
 
-/* ─── NEWS com diversificação ─── */
+/* ─── NEWS ─── */
 async function fetchNews() {
   const feeds = await Promise.all(NEWS_CATEGORIES.map(async ({ category, query }) => {
     try {
       const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
-      const r = await fetch(url, { headers: { "User-Agent": "JHNews/8.0" }, signal: AbortSignal.timeout(9000) });
+      const r = await fetch(url, { headers: { "User-Agent": "JHNews/9.0" }, signal: AbortSignal.timeout(9000) });
       if (!r.ok) return { category, items: [] };
       const xml = await r.text();
       return { category, items: [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 12).map(m => parseNewsItem(m[1], category)).filter(Boolean) };
@@ -153,7 +153,7 @@ async function fetchNews() {
   return { items: result, countByCategory, total: result.length, updatedAt: new Date().toISOString(), source: "Google News RSS (diversificado)" };
 }
 
-/* ─── BRAPI: busca SEQUENCIAL para não estourar concorrência do plano gratuito ─── */
+/* ─── BRAPI (com fallback para BCB quando cota estourar) ─── */
 async function brapiQuote(asset) {
   const token = process.env.BRAPI_API_KEY;
   if (!token) return null;
@@ -178,7 +178,7 @@ async function fetchFiiIndicators(symbols) {
         const r = await fetch(url, { headers: { Authorization: `Bearer ${process.env.BRAPI_API_KEY}` }, signal: AbortSignal.timeout(8000) });
         if (r.ok) { const j = await r.json(); results.push(...(j.fiis || [])); }
       } catch {}
-      await new Promise(r => setTimeout(r, 300)); // respeita concorrência
+      await new Promise(r => setTimeout(r, 300));
     }
     return results;
   } catch { return []; }
@@ -200,6 +200,25 @@ async function fetchDollarPtax() {
   } catch { return null; }
 }
 
+/* ─── FALLBACK IBOVESPA via BCB SGS série 7832 (mensal) ─── */
+async function fetchIbovFallback() {
+  try {
+    const url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.7832/dados/ultimos/2?formato=json";
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const arr = await r.json();
+    if (!arr.length) return null;
+    const latest = arr[arr.length - 1];
+    const price = Number(String(latest.valor).replace(",", "."));
+    if (!Number.isFinite(price)) return null;
+    return {
+      symbol: "^BVSP", name: "Ibovespa", kind: "index", assetType: "index", kindLabel: "ÍNDICE B3",
+      price, changePercent: null, change: null,
+      updatedAt: toIso(latest.data.split("/").reverse().join("-"))
+    };
+  } catch { return null; }
+}
+
 async function fetchMarket(force) {
   const cacheKey = "market";
   if (!force) { const hit = cached(cacheKey, TTL.market); if (hit) return hit; }
@@ -208,13 +227,22 @@ async function fetchMarket(force) {
   const fiiSymbols = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind === "fii").map(a => a.symbol);
   const fiiDetailsPromise = fetchFiiIndicators(fiiSymbols).catch(() => []);
 
-  // Busca SEQUENCIAL (o plano gratuito da brapi aceita só 1 requisição simultânea) [citation:1][citation:4]
-  const allAssets = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind !== "currency");
+  const allAssets = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind !== "currency" && a.kind !== "index");
   const quoteMap = new Map();
   for (const asset of allAssets) {
     const q = await brapiQuote(asset).catch(() => null);
     if (q) quoteMap.set(q.symbol, q);
-    await new Promise(r => setTimeout(r, 150)); // pausa entre requisições
+    await new Promise(r => setTimeout(r, 150));
+  }
+
+  // Ibovespa: tenta brapi primeiro, se falhar usa BCB SGS
+  const ibovAsset = MARKET_GROUPS.find(g => g.id === "index")?.assets?.[0];
+  let ibovQuote = null;
+  if (ibovAsset) {
+    ibovQuote = await brapiQuote(ibovAsset).catch(() => null);
+    if (!ibovQuote) {
+      ibovQuote = await fetchIbovFallback().catch(() => null);
+    }
   }
 
   const fiiDetails = await fiiDetailsPromise;
@@ -222,6 +250,9 @@ async function fetchMarket(force) {
 
   const groups = MARKET_GROUPS.map(group => {
     if (group.id === "currency") return null;
+    if (group.id === "index") {
+      return ibovQuote ? { id: group.id, label: group.label, assetType: group.assetType, quotes: [ibovQuote] } : null;
+    }
     const quotes = group.assets.map(a => {
       const q = quoteMap.get(a.symbol); if (!q) return null;
       const detail = fiiMap.get(a.symbol);
@@ -234,19 +265,21 @@ async function fetchMarket(force) {
   if (currency) groups.unshift({ id: "currency", label: "Câmbio", assetType: "currency", quotes: [currency] });
 
   const index = groups.find(g => g.id === "index")?.quotes?.[0] || null;
-  const times = [currency?.updatedAt, ...Array.from(quoteMap.values()).map(q => q.updatedAt)].filter(Boolean).map(v => new Date(v)).filter(d => !Number.isNaN(d.getTime()));
+  const times = [currency?.updatedAt, ibovQuote?.updatedAt, ...Array.from(quoteMap.values()).map(q => q.updatedAt)].filter(Boolean).map(v => new Date(v)).filter(d => !Number.isNaN(d.getTime()));
   const updatedAt = times.length ? new Date(Math.max(...times.map(d => d.getTime()))).toISOString() : null;
 
   const msg = [];
   if (!process.env.BRAPI_API_KEY) msg.push("Configure BRAPI_API_KEY para carregar cotações da B3.");
+  if (index && !index.changePercent) msg.push("Ibovespa exibindo fechamento via BCB (variação intradiária indisponível).");
+  if (!index) msg.push("Ibovespa temporariamente indisponível — verifique a cota da brapi ou aguarde o próximo ciclo.");
   if (index) msg.push("PTAX é a taxa de referência do BCB, publicada em dias úteis.");
 
-  const value = { groups, index, currency, updatedAt, source: "brapi.dev · BCB (PTAX)", message: msg.join(" ") };
+  const value = { groups, index, currency, updatedAt, source: "brapi.dev · BCB (PTAX/Ibovespa fallback)", message: msg.join(" ") };
   storeCache(cacheKey, value);
   return value;
 }
 
-/* ─── MACRO: IPCA 12m via 13522, IPCA ano via composição da 433 ─── */
+/* ─── MACRO ─── */
 async function fetchSgs(seriesCode, lastN = 24) {
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${seriesCode}/dados/ultimos/${lastN}?formato=json`;
   try {
@@ -260,7 +293,6 @@ async function fetchSgs(seriesCode, lastN = 24) {
 async function fetchMacro() {
   const hit = cached("macro", TTL.macro); if (hit) return hit;
 
-  // SELIC = 432 (meta anualizada). IPCA 12m = 13522 (já acumulado). IPCA ano = compor 433 (mensal) do ano corrente.
   const [selicSeries, ipca12mSeries, ipcaMensalSeries] = await Promise.all([
     fetchSgs(432, 1),
     fetchSgs(13522, 1),
@@ -287,7 +319,7 @@ async function fetchMacro() {
   return value;
 }
 
-/* ─── WEATHER ─── */
+/* ─── WEATHER (com fallback Open-Meteo estendido) ─── */
 const WEATHER_CODES = {
   0: { day: "Céu limpo", night: "Céu limpo", iconDay: "☀", iconNight: "🌙" },
   1: { day: "Predomínio de sol", night: "Predomínio de céu limpo", iconDay: "🌤", iconNight: "🌙" },
@@ -320,12 +352,13 @@ function weatherMeta(code, isDay) {
 
 async function fetchWeather() {
   const hit = cached("weather", TTL.weather); if (hit) return hit;
+  // forecast_days=7 garante que sempre temos 5 dias úteis de previsão mesmo com fuso
   const url = "https://api.open-meteo.com/v1/forecast" +
     "?latitude=-26.8242&longitude=-49.2710" +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,uv_index" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_sum,precipitation_probability_max,wind_speed_10m_max" +
-    "&timezone=America%2FSao_Paulo&forecast_days=6";
-  const r = await fetch(url, { signal: AbortSignal.timeout(9000) });
+    "&timezone=America%2FSao_Paulo&forecast_days=7";
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error("Previsão indisponível");
   const data = await r.json();
 
@@ -333,10 +366,11 @@ async function fetchWeather() {
   const currentMeta = weatherMeta(data.current?.weather_code, isDay);
   const daily = data.daily || {};
   const days = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
+    if (!daily.time?.[i]) continue;
     const code = daily.weather_code?.[i]; const meta = weatherMeta(code, 1);
     days.push({
-      date: daily.time?.[i], tempMax: daily.temperature_2m_max?.[i], tempMin: daily.temperature_2m_min?.[i],
+      date: daily.time[i], tempMax: daily.temperature_2m_max?.[i], tempMin: daily.temperature_2m_min?.[i],
       feelsMax: daily.apparent_temperature_max?.[i], feelsMin: daily.apparent_temperature_min?.[i],
       precipitationSum: daily.precipitation_sum?.[i], rainChance: daily.precipitation_probability_max?.[i],
       windMax: daily.wind_speed_10m_max?.[i], uv: daily.uv_index_max?.[i],
@@ -346,7 +380,8 @@ async function fetchWeather() {
 
   const value = {
     current: { ...data.current, label: currentMeta.label, icon: currentMeta.icon, is_day: isDay, windKmh: data.current?.wind_speed_10m, uv: data.current?.uv_index },
-    today: days[0], forecast: days.slice(1, 6),
+    today: days[0] || null,
+    forecast: days.slice(1, 6), // exatamente 5 dias
     updatedAt: new Date().toISOString(), location: { name: "Timbó · SC", lat: -26.8242, lon: -49.2710 }
   };
   storeCache("weather", value);
@@ -519,7 +554,7 @@ function clientApp() {
     $("#market-note").textContent = data.message || `Fonte: ${data.source || "brapi.dev / BCB"}.`;
 
     const ibov = data.index, usd = data.currency;
-    if ($("#kpi-ibov")) { $("#kpi-ibov").textContent = ibov ? nf.format(ibov.price) : "—"; const k = $("#kpi-ibov-chg"); if (k && ibov && Number.isFinite(ibov.changePercent)) { const p = Number(ibov.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } }
+    if ($("#kpi-ibov")) { $("#kpi-ibov").textContent = ibov ? nf.format(ibov.price) : "—"; const k = $("#kpi-ibov-chg"); if (k && ibov && Number.isFinite(ibov.changePercent)) { const p = Number(ibov.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } else if (k) { k.textContent = "—"; k.className = "kpi-change"; } }
     if ($("#kpi-usd")) { $("#kpi-usd").textContent = usd ? money.format(usd.price) : "—"; const k = $("#kpi-usd-chg"); if (k && usd && Number.isFinite(usd.changePercent)) { const p = Number(usd.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } }
   }
 
@@ -548,19 +583,22 @@ function clientApp() {
     try {
       const r = await fetch("/api?endpoint=weather"); if (!r.ok) throw new Error();
       const data = await r.json(); weatherData = data; const c = data.current;
+      if (!c) throw new Error("Sem dados atuais");
       $("#weather-temp").textContent = `${Math.round(c.temperature_2m)}°`;
       $("#weather-condition").textContent = c.label || "—";
       $("#weather-feels").textContent = `${Math.round(c.apparent_temperature)}°`;
-      $("#weather-min").textContent = `${Math.round(data.today.tempMin)}°`;
-      $("#weather-max").textContent = `${Math.round(data.today.tempMax)}°`;
-      $("#weather-rain").textContent = `${data.today.rainChance ?? 0}%`;
+      if (data.today) {
+        $("#weather-min").textContent = `${Math.round(data.today.tempMin)}°`;
+        $("#weather-max").textContent = `${Math.round(data.today.tempMax)}°`;
+        $("#weather-rain").textContent = `${data.today.rainChance ?? 0}%`;
+      }
       $("#weather-humidity").textContent = `${Math.round(c.relative_humidity_2m)}%`;
       $("#weather-wind").textContent = `${Math.round(c.windKmh ?? 0)} km/h`;
       $("#weather-uv").textContent = c.uv != null ? nf.format(c.uv) : "—";
       $(".weather-orb").textContent = c.icon || "·";
 
       const fc = $("#weather-forecast");
-      if (fc) fc.innerHTML = (data.forecast || []).map((d, i) => `
+      if (fc) fc.innerHTML = (data.forecast || []).slice(0, 5).map((d, i) => `
         <div class="forecast-day">
           <span class="fd-label">${esc(dayLabel(d.date, i + 1))}</span>
           <span class="fd-icon" title="${esc(d.label)}">${esc(d.icon)}</span>
@@ -570,7 +608,7 @@ function clientApp() {
 
       if ($("#kpi-weather")) $("#kpi-weather").textContent = `${Math.round(c.temperature_2m)}°`;
       const cf = $("#climate-forecast");
-      if (cf) cf.innerHTML = (data.forecast || []).map((d, i) => `
+      if (cf) cf.innerHTML = (data.forecast || []).slice(0, 5).map((d, i) => `
         <div class="climate-day">
           <span class="climate-day-label">${esc(dayLabel(d.date, i + 1))}</span>
           <span class="climate-day-icon" title="${esc(d.label)}">${esc(d.icon)}</span>
