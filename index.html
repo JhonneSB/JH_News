@@ -31,21 +31,23 @@
     </header>
 
     <main id="inicio">
+      <!-- HERO -->
       <section class="hero">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-dash"></span>Seu painel diário <span class="eyebrow-muted">/ JH News</span></div>
-          <h1>Menos ruído.<br><em>Mais contexto.</em></h1>
-          <p>Notícias de fontes confiáveis, sua carteira em tempo real, os indicadores que importam e o clima da região — tudo em um só lugar, sem excesso de informação.</p>
+          <div class="eyebrow"><span class="eyebrow-dash"></span>Painel diário <span class="eyebrow-muted">/ JH News</span></div>
+          <h1>Contexto para<br><em>decidir melhor.</em></h1>
+          <p>Notícias verificadas, sinais do mercado, fundos imobiliários, macro brasileira e o clima local — organizados com hierarquia editorial e síntese assistida por IA.</p>
           <div class="hero-meta"><span class="icon">◷</span><span id="today-date">—</span><span class="dot"></span><span id="last-updated">Atualizando…</span></div>
         </div>
         <aside class="weather-panel" aria-label="Clima local">
-          <div class="weather-head"><div><span class="kicker">Agora em Timbó</span><h2>Timbó <span>· SC</span></h2></div><div class="weather-orb" aria-hidden="true">☼</div></div>
+          <div class="weather-head"><div><span class="kicker">Seu tempo agora</span><h2>Timbó <span>· SC</span></h2></div><div class="weather-orb" aria-hidden="true">☼</div></div>
           <div class="weather-main"><strong id="weather-temp">--°</strong><div class="desc"><span id="weather-condition">Consultando…</span><small>Sensação <b id="weather-feels">--°</b> · Vento <b id="weather-wind">--</b></small></div></div>
           <div class="weather-stats"><div><small>Mín</small><b id="weather-min">--°</b></div><div><small>Máx</small><b id="weather-max">--°</b></div><div><small>Chuva</small><b id="weather-rain">--%</b></div><div><small>Umidade</small><b id="weather-humidity">--%</b></div></div>
           <div class="weather-forecast" id="weather-forecast" aria-label="Previsão próximos 5 dias"></div>
         </aside>
       </section>
 
+      <!-- KPIs -->
       <section class="kpi-row" aria-label="Indicadores rápidos">
         <div class="kpi kpi-1"><div class="kpi-label"><i></i> Ibovespa</div><div class="kpi-value" id="kpi-ibov">—</div><div class="kpi-change" id="kpi-ibov-chg">—</div></div>
         <div class="kpi kpi-2"><div class="kpi-label"><i></i> Dólar PTAX</div><div class="kpi-value" id="kpi-usd">—</div><div class="kpi-change" id="kpi-usd-chg">—</div></div>
@@ -53,24 +55,30 @@
         <div class="kpi kpi-4"><div class="kpi-label"><i></i> IPCA 12m</div><div class="kpi-value" id="kpi-ipca">—</div><div class="kpi-change">inflação acumulada</div></div>
       </section>
 
+      <!-- MERCADO -->
       <section class="market-section" id="mercado">
         <div class="section-head">
-          <div><div class="eyebrow"><span class="eyebrow-dash"></span> Sua carteira</div><h2>O que você <em>acompanha</em></h2><p class="section-sub">Ações, FIIs, renda fixa e exposição internacional. Clique em qualquer ativo para ver a leitura do agente.</p></div>
+          <div><div class="eyebrow"><span class="eyebrow-dash"></span> Termômetro do mercado</div><h2>Carteira <em>monitorada</em></h2><p class="section-sub">Sua carteira de ações, FIIs, renda fixa e exposição internacional em um só lugar. Exibindo 6 ativos por vez — clique em "Ver mais" para expandir.</p></div>
           <div class="section-tools"><div class="stamp"><i></i><span id="market-updated">Buscando</span></div><button class="icon-btn" id="market-refresh" title="Atualizar" aria-label="Atualizar cotações">↻</button></div>
         </div>
         <div class="market-filters" id="market-filters" role="tablist" aria-label="Filtrar mercado"><button class="mfilter active" data-filter="all">Todos</button></div>
         <div class="market-grid" id="market-grid"><div class="market-empty">Carregando dados do mercado…</div></div>
-        <div class="more-row"><button class="load-more hidden" id="market-load-more">Ver mais ativos</button><button class="load-less hidden" id="market-load-less">Ver menos</button></div>
+        <div class="more-row">
+          <button class="load-more hidden" id="market-load-more">Ver mais ativos</button>
+          <button class="load-less hidden" id="market-load-less">Ver menos</button>
+        </div>
         <div class="market-footnote"><span id="market-note">Dados de referência, sujeitos ao horário e à frequência da fonte.</span><a href="https://www.b3.com.br/pt_br/market-data-e-indices/" target="_blank" rel="noopener">Sobre dados da B3 ↗</a></div>
       </section>
 
+      <!-- MACRO -->
       <section class="macro-section" id="macro">
-        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> Cenário econômico</div><h2>O Brasil em <em>números</em></h2><p class="section-sub">SELIC, IPCA acumulado no ano e IPCA dos últimos 12 meses — direto do Banco Central.</p></div></div>
+        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> Contexto macro</div><h2>Indicadores <em>do Brasil</em></h2><p class="section-sub">SELIC, IPCA acumulado no ano e IPCA dos últimos 12 meses — direto do Banco Central.</p></div></div>
         <div class="macro-grid"><div class="macro-card"><small>SELIC</small><strong id="macro-selic">—</strong><span>Taxa básica de juros (meta anualizada)</span></div><div class="macro-card"><small>IPCA · ANO</small><strong id="macro-ipcaYtd">—</strong><span>Inflação acumulada no ano corrente</span></div><div class="macro-card"><small>IPCA · 12 MESES</small><strong id="macro-ipca12">—</strong><span>Inflação acumulada em 12 meses</span></div></div>
       </section>
 
+      <!-- NOTÍCIAS -->
       <section class="news-section" id="noticias">
-        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> O que importa agora</div><h2>Notícias com <em>contexto</em></h2><p class="section-sub">Manchetes de fontes confiáveis, com veículo, horário e link para a matéria original. Filtre por categoria, período ou busque um assunto.</p></div><div class="section-tools"><button class="icon-btn" id="news-refresh" title="Atualizar" aria-label="Atualizar notícias">↻</button></div></div>
+        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> Informação com contexto</div><h2>O que está <em>acontecendo</em></h2><p class="section-sub">Manchetes recentes com veículo, horário e link para a fonte original. Filtre por categoria, período, fonte ou busque um assunto.</p></div><div class="section-tools"><button class="icon-btn" id="news-refresh" title="Atualizar" aria-label="Atualizar notícias">↻</button></div></div>
         <div class="filters-bar"><label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Buscar assunto, veículo ou palavra-chave…" aria-label="Buscar notícias" /><kbd>Ctrl K</kbd></label><button class="filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filters-advanced">Filtros <span class="chev" aria-hidden="true">▾</span></button></div>
         <div class="filters-advanced" id="filters-advanced" hidden><label class="filter-field"><small>Período</small><select id="period-filter"><option value="all">Todo período</option><option value="24h">Últimas 24h</option><option value="7d">Últimos 7 dias</option><option value="30d">Últimos 30 dias</option></select></label><label class="filter-field"><small>Ordenar</small><select id="sort-filter"><option value="recent">Mais recentes</option><option value="oldest">Mais antigas</option><option value="source">Por fonte</option></select></label><label class="filter-field"><small>Fonte</small><select id="source-filter"><option value="all">Todas as fontes</option></select></label><button class="filter-reset" id="filter-reset">Limpar filtros</button></div>
         <div class="news-tabs" id="category-tabs" role="tablist" aria-label="Categorias"><button class="category active" data-category="Todas">Tudo</button><button class="category" data-category="Brasil">Brasil</button><button class="category" data-category="Mundo">Mundo</button><button class="category" data-category="Economia">Economia</button><button class="category" data-category="Tecnologia">Tecnologia</button><button class="category" data-category="Cripto">Cripto</button><button class="category" data-category="Games">Games</button><button class="category" data-category="Anime">Anime</button><button class="category" data-category="Saúde">Saúde</button></div>
@@ -81,16 +89,19 @@
         <div class="more-row"><button class="load-more hidden" id="load-more">Ver mais matérias</button><button class="load-less hidden" id="load-less">Ver menos</button></div>
       </section>
 
+      <!-- CLIMA -->
       <section class="climate-section" id="clima">
-        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> Clima regional</div><h2>Timbó <em>e região</em></h2><p class="section-sub">Previsão de 5 dias com volume de chuva e probabilidade — atualizada a cada 8 minutos pelo Open-Meteo.</p></div></div>
+        <div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dash"></span> Clima regional</div><h2>Timbó <em>e região</em></h2><p class="section-sub">Dados atualizados a cada 10 minutos pelo Open-Meteo. A previsão de 5 dias é recalculada com modelos regionais do Vale do Itajaí.</p></div></div>
         <div class="climate-forecast-grid" id="climate-forecast"><div class="climate-empty">Carregando previsão estendida…</div></div>
       </section>
 
+      <!-- EDITORIAL -->
       <section class="editorial">
-        <div class="editorial-icon">✳</div><div><div class="kicker">Sobre o painel</div><h2>Informação com <em>método</em></h2><p>O JH NEWS reúne notícias de fontes verificadas, cotações da B3 e indicadores do Banco Central. As sínteses são geradas por IA com instruções rígidas: nada de invenção de dados, nada de opinião disfarçada de fato.</p></div><div class="editorial-badge"><span>JH</span><small>v8.0<br>painel pessoal</small></div>
+        <div class="editorial-icon">✳</div><div><div class="kicker">Sobre o painel</div><h2>Informação com <em>método</em></h2><p>JH NEWS agrega notícias de fontes verificadas, cotações de mercado em tempo real e indicadores macro do Banco Central. As sínteses são geradas por IA com instruções editoriais rígidas: nada de invenção de dados, nada de opinião disfarçada de fato.</p></div><div class="editorial-badge"><span>JH</span><small>v6.0<br>painel pessoal</small></div>
       </section>
     </main>
 
+    <!-- FOOTER -->
     <footer>
       <div class="footer-main">
         <div class="footer-brand"><b>JH</b> NEWS<span class="brand-slash">/</span><p>Painel editorial pessoal · Notícias, mercado, FIIs, macro e clima do Vale do Itajaí.</p></div>
