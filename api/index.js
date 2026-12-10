@@ -473,7 +473,7 @@ function clientApp() {
   const $$ = s => document.querySelectorAll(s);
   const grid = $("#news-grid"), feedStatus = $("#feed-status"), emptyState = $("#empty-state");
   const loadMoreBtn = $("#load-more"), loadLessBtn = $("#load-less");
-  const PORTFOLIO_URL = "https://seu-portfolio-aqui.com";
+  const PORTFOLIO_URL = "https://portfolio-jhonne.vercel.app";
 
   let articles = [], activeCategory = "Todas", activePeriod = "all", activeSort = "recent", activeSource = "all", showAllNews = false;
   const PAGE_NEWS = 6;
