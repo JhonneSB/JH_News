@@ -1,7 +1,8 @@
 {
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 60
-    }
-  }
+  "rewrites": [
+    { "source": "/api", "destination": "/api/index.js" },
+    { "source": "/public", "destination": "/public/app.js" },
+    { "source": "/css", "destination": "/css/styles.css" },
+    { "source": "/(.*)", "destination": "/public/index.html" }
+  ]
 }
