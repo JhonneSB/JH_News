@@ -1,20 +1,21 @@
-// JH NEWS v6 — API unificada (Vercel Serverless)
-// Env: BRAPI_API_KEY (obrigatória), OPENAI_API_KEY (opcional), OPENAI_MODEL (opcional)
+// JH NEWS v7 — API unificada (Vercel Serverless)
+// Env: BRAPI_API_KEY, BOLSAI_API_KEY, OPENAI_API_KEY (opcional), OPENAI_MODEL (opcional)
 
 /* ───────────────────────── CONFIG ───────────────────────── */
 
+// 8 categorias, com pesos para diversificação
 const NEWS_CATEGORIES = [
-  { category: "Brasil",     query: "Brasil política governo economia sociedade (site:g1.globo.com OR site:agenciabrasil.ebc.com.br OR site:reuters.com OR site:folha.uol.com.br OR site:estadao.com.br) when:2d" },
-  { category: "Mundo",      query: "mundo internacional geopolítica conflito diplomacia (site:reuters.com OR site:bbc.com OR site:apnews.com OR site:dw.com OR site:aljazeera.com) when:2d" },
-  { category: "Economia",   query: "economia mercado financeiro Brasil juros inflação selic ibovespa (site:valor.globo.com OR site:infomoney.com.br OR site:reuters.com OR site:agenciabrasil.ebc.com.br OR site:exame.com) when:2d" },
-  { category: "Tecnologia", query: "tecnologia inteligência artificial ciência inovação startups (site:reuters.com OR site:canaltech.com.br OR site:tecmundo.com.br OR site:theverge.com OR site:technologyreview.com) when:2d" },
-  { category: "Cripto",     query: "bitcoin ethereum criptomoedas blockchain mercado cripto (site:coindesk.com OR site:cointelegraph.com.br OR site:infomoney.com.br OR site:theblock.co) when:3d" },
-  { category: "Games",      query: "games videogames indústria jogos lançamentos nintendo playstation xbox (site:theenemy.com.br OR site:ign.com OR site:gamesindustry.biz OR site:eurogamer.net) when:3d" },
-  { category: "Anime",      query: "anime mangá crunchyroll novidades temporada (site:omelete.com.br OR site:crunchyroll.com OR site:animenewsnetwork.com) when:3d" },
-  { category: "Saúde",      query: "saúde bem-estar medicina pesquisa científica (site:g1.globo.com OR site:reuters.com OR site:bbc.com OR site:fiocruz.br) when:3d" }
+  { category: "Brasil",     query: "Brasil política governo economia sociedade (site:g1.globo.com OR site:agenciabrasil.ebc.com.br OR site:reuters.com OR site:folha.uol.com.br OR site:estadao.com.br) when:2d", weight: 3 },
+  { category: "Mundo",      query: "mundo internacional geopolítica conflito diplomacia (site:reuters.com OR site:bbc.com OR site:apnews.com OR site:dw.com OR site:aljazeera.com) when:2d", weight: 3 },
+  { category: "Economia",   query: "economia mercado financeiro Brasil juros inflação selic ibovespa (site:valor.globo.com OR site:infomoney.com.br OR site:reuters.com OR site:agenciabrasil.ebc.com.br OR site:exame.com) when:2d", weight: 3 },
+  { category: "Tecnologia", query: "tecnologia inteligência artificial ciência inovação startups (site:reuters.com OR site:canaltech.com.br OR site:tecmundo.com.br OR site:theverge.com OR site:technologyreview.com) when:2d", weight: 2 },
+  { category: "Cripto",     query: "bitcoin ethereum criptomoedas blockchain mercado cripto (site:coindesk.com OR site:cointelegraph.com.br OR site:infomoney.com.br OR site:theblock.co) when:3d", weight: 2 },
+  { category: "Games",      query: "games videogames indústria jogos lançamentos nintendo playstation xbox (site:theenemy.com.br OR site:ign.com OR site:gamesindustry.biz OR site:eurogamer.net) when:3d", weight: 2 },
+  { category: "Anime",      query: "anime mangá crunchyroll novidades temporada (site:omelete.com.br OR site:crunchyroll.com OR site:animenewsnetwork.com) when:3d", weight: 2 },
+  { category: "Saúde",      query: "saúde bem-estar medicina pesquisa científica (site:g1.globo.com OR site:reuters.com OR site:bbc.com OR site:fiocruz.br) when:3d", weight: 2 }
 ];
 
-// Carteira unificada — 6 grupos, mesmos ativos solicitados
+// Carteira COMPLETA — todos os 38 ativos solicitados
 const MARKET_GROUPS = [
   { id: "index",      label: "Índices",         assetType: "index",       assets: [
       { symbol: "^BVSP", name: "Ibovespa",        kind: "index", assetType: "index",       kindLabel: "ÍNDICE B3" }
@@ -23,14 +24,14 @@ const MARKET_GROUPS = [
       { symbol: "USD/BRL", name: "Dólar PTAX",     kind: "currency", assetType: "currency", kindLabel: "BANCO CENTRAL" }
   ]},
   { id: "acoes",      label: "Ações",           assetType: "stock",       assets: [
-      { symbol: "VALE3", name: "Vale",            kind: "stock", assetType: "stock",       kindLabel: "MINERAÇÃO" },
-      { symbol: "KLBN4", name: "Klabin",          kind: "stock", assetType: "stock",       kindLabel: "PAPEL/CELULOSE" },
-      { symbol: "SLCE3", name: "SLC Agrícola",    kind: "stock", assetType: "stock",       kindLabel: "AGRO" },
-      { symbol: "GMAT3", name: "Grupo Mateus",    kind: "stock", assetType: "stock",       kindLabel: "VAREJO" },
-      { symbol: "KEPL3", name: "Kepler Weber",    kind: "stock", assetType: "stock",       kindLabel: "INDÚSTRIA" },
-      { symbol: "FESA4", name: "Ferbasa",         kind: "stock", assetType: "stock",       kindLabel: "SIDERURGIA" },
-      { symbol: "WIZC3", name: "Wiz Co",          kind: "stock", assetType: "stock",       kindLabel: "SEGUROS" },
-      { symbol: "BRBI11",name: "BRBI11",          kind: "stock", assetType: "stock",       kindLabel: "BANCO" }
+      { symbol: "VALE3", name: "Vale",            kind: "stock", assetType: "stock", kindLabel: "MINERAÇÃO" },
+      { symbol: "KLBN4", name: "Klabin",          kind: "stock", assetType: "stock", kindLabel: "PAPEL/CELULOSE" },
+      { symbol: "SLCE3", name: "SLC Agrícola",    kind: "stock", assetType: "stock", kindLabel: "AGRO" },
+      { symbol: "GMAT3", name: "Grupo Mateus",    kind: "stock", assetType: "stock", kindLabel: "VAREJO" },
+      { symbol: "KEPL3", name: "Kepler Weber",    kind: "stock", assetType: "stock", kindLabel: "INDÚSTRIA" },
+      { symbol: "FESA4", name: "Ferbasa",         kind: "stock", assetType: "stock", kindLabel: "SIDERURGIA" },
+      { symbol: "WIZC3", name: "Wiz Co",          kind: "stock", assetType: "stock", kindLabel: "SEGUROS" },
+      { symbol: "BRBI11",name: "BRBI11",          kind: "stock", assetType: "stock", kindLabel: "BANCO" }
   ]},
   { id: "fii-papel",  label: "FIIs · Papel",    assetType: "fii-papel",   assets: [
       { symbol: "MXRF11", name: "Maxi Renda",         kind: "fii", assetType: "fii-papel", kindLabel: "FII · PAPEL" },
@@ -74,7 +75,7 @@ const MARKET_GROUPS = [
 
 const CACHE = new Map();
 const SUMMARY_REQUESTS = new Map();
-const TTL = { news: 5*60e3, market: 20*60e3, weather: 10*60e3, macro: 60*60e3 };
+const TTL = { news: 5*60e3, market: 12*60e3, weather: 8*60e3, macro: 60*60e3 };
 
 /* ───────────────────────── HELPERS ───────────────────────── */
 
@@ -140,66 +141,129 @@ function dateForBcb(date) {
     .format(date).replaceAll("/", "-");
 }
 
-/* ───────────────────────── NEWS ───────────────────────── */
+/* ───────────────────────── NEWS (COM DIVERSIFICAÇÃO) ───────────────────────── */
 
 async function fetchNews() {
   const feeds = await Promise.all(NEWS_CATEGORIES.map(async ({ category, query }) => {
     try {
       const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=pt-BR&gl=BR&ceid=BR:pt-419`;
-      const r = await fetch(url, { headers: { "User-Agent": "JHNews/6.0" }, signal: AbortSignal.timeout(9000) });
-      if (!r.ok) return [];
+      const r = await fetch(url, { headers: { "User-Agent": "JHNews/7.0" }, signal: AbortSignal.timeout(9000) });
+      if (!r.ok) return { category, items: [] };
       const xml = await r.text();
-      return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+      const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
         .slice(0, 12).map(m => parseNewsItem(m[1], category)).filter(Boolean);
-    } catch { return []; }
+      return { category, items };
+    } catch { return { category, items: [] }; }
   }));
 
+  // Diversificação: intercala categorias, dando prioridade a categorias com menos itens
+  const byCategory = {};
+  feeds.forEach(f => { byCategory[f.category] = f.items; });
+
+  // Ordena categorias por quantidade (menos itens primeiro) para equilibrar
+  const catOrder = [...NEWS_CATEGORIES].sort((a, b) => {
+    const countA = (byCategory[a.category] || []).length;
+    const countB = (byCategory[b.category] || []).length;
+    if (countA !== countB) return countA - countB; // menos itens primeiro
+    return (b.weight || 1) - (a.weight || 1); // desempate por peso
+  }).map(c => c.category);
+
+  // Round-robin: pega 1 de cada categoria por rodada
+  const result = [];
   const seen = new Set();
-  const items = feeds.flat()
-    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt))
-    .filter(item => {
+  let maxLen = Math.max(...Object.values(byCategory).map(a => a.length), 0);
+
+  for (let round = 0; round < maxLen; round++) {
+    for (const cat of catOrder) {
+      const items = byCategory[cat] || [];
+      if (round >= items.length) continue;
+      const item = items[round];
       const k = item.title.toLocaleLowerCase("pt-BR").normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-      if (seen.has(k)) return false;
-      seen.add(k); return true;
-    });
+      if (seen.has(k)) continue;
+      seen.add(k);
+      result.push(item);
+    }
+  }
 
   const countByCategory = {};
-  for (const i of items) countByCategory[i.category] = (countByCategory[i.category] || 0) + 1;
+  for (const i of result) countByCategory[i.category] = (countByCategory[i.category] || 0) + 1;
 
-  return { items, countByCategory, total: items.length, updatedAt: new Date().toISOString(), source: "Google News RSS" };
+  return { items: result, countByCategory, total: result.length, updatedAt: new Date().toISOString(), source: "Google News RSS (diversificado)" };
 }
 
-/* ───────────────────────── BRAPI (SINGLE TICKER, RESILIENTE) ───────────────────────── */
+/* ───────────────────────── MERCADO (BRAPI + BOLSAI FALLBACK) ───────────────────────── */
 
-async function brapiQuoteSingle(asset) {
-  const token = process.env.BRAPI_API_KEY;
-  if (!token) return null;
-  try {
-    const url = `https://brapi.dev/api/quote/${encodeURIComponent(asset.symbol)}?fundamental=false&dividends=false`;
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    const q = j.results?.[0];
-    if (!q || !Number.isFinite(Number(q.regularMarketPrice))) return null;
-    return {
-      ...asset,
-      price: Number(q.regularMarketPrice),
-      changePercent: Number(q.regularMarketChangePercent),
-      change: Number(q.regularMarketChange),
-      updatedAt: toIso(q.regularMarketTime)
-    };
-  } catch { return null; }
+// Tenta brapi primeiro, depois bolsai
+async function quoteSingle(asset) {
+  // 1ª tentativa: brapi
+  const brapiToken = process.env.BRAPI_API_KEY;
+  if (brapiToken) {
+    try {
+      const url = `https://brapi.dev/api/quote/${encodeURIComponent(asset.symbol)}?fundamental=false&dividends=false`;
+      const r = await fetch(url, { headers: { Authorization: `Bearer ${brapiToken}` }, signal: AbortSignal.timeout(5000) });
+      if (r.ok) {
+        const j = await r.json();
+        const q = j.results?.[0];
+        if (q && Number.isFinite(Number(q.regularMarketPrice))) {
+          return {
+            ...asset,
+            price: Number(q.regularMarketPrice),
+            changePercent: Number(q.regularMarketChangePercent),
+            change: Number(q.regularMarketChange),
+            updatedAt: toIso(q.regularMarketTime),
+            _source: "brapi"
+          };
+        }
+      }
+    } catch {}
+  }
+
+  // 2ª tentativa: bolsai (fallback)
+  const bolsaiKey = process.env.BOLSAI_API_KEY;
+  if (bolsaiKey) {
+    try {
+      const ticker = asset.symbol.replace("^", "").replace(".SA", "");
+      const url = `https://api.usebolsai.com/api/v1/stocks/${encodeURIComponent(ticker)}/quote`;
+      const r = await fetch(url, { headers: { "X-API-Key": bolsaiKey }, signal: AbortSignal.timeout(5000) });
+      if (r.ok) {
+        const j = await r.json();
+        const price = Number(j.price ?? j.regularMarketPrice ?? j.close);
+        if (Number.isFinite(price)) {
+          return {
+            ...asset,
+            price,
+            changePercent: j.changePercent != null ? Number(j.changePercent) : null,
+            change: j.change != null ? Number(j.change) : null,
+            updatedAt: toIso(j.updatedAt || j.date),
+            _source: "bolsai"
+          };
+        }
+      }
+    } catch {}
+  }
+
+  return null;
 }
 
 async function fetchFiiIndicators(symbols) {
   if (!process.env.BRAPI_API_KEY || !symbols.length) return [];
   try {
-    const url = `https://brapi.dev/api/v2/fii/indicators?symbols=${encodeURIComponent(symbols.join(","))}`;
-    const r = await fetch(url, { headers: { Authorization: `Bearer ${process.env.BRAPI_API_KEY}` }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return [];
-    const j = await r.json();
-    return j.fiis || [];
+    // brapi limita a 20 por chamada; fatia em lotes
+    const batches = [];
+    for (let i = 0; i < symbols.length; i += 20) {
+      batches.push(symbols.slice(i, i + 20));
+    }
+    const results = await Promise.all(batches.map(async (batch) => {
+      try {
+        const url = `https://brapi.dev/api/v2/fii/indicators?symbols=${encodeURIComponent(batch.join(","))}`;
+        const r = await fetch(url, { headers: { Authorization: `Bearer ${process.env.BRAPI_API_KEY}` }, signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return [];
+        const j = await r.json();
+        return j.fiis || [];
+      } catch { return []; }
+    }));
+    return results.flat();
   } catch { return []; }
 }
 
@@ -235,10 +299,9 @@ async function fetchMarket(force) {
   const fiiSymbols = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind === "fii").map(a => a.symbol);
   const fiiDetailsPromise = fetchFiiIndicators(fiiSymbols).catch(() => []);
 
-  // Busca cotações uma a uma (resiliente a falhas parciais)
+  // Busca TODOS os ativos (exceto currency), uma a uma com fallback
   const allAssets = MARKET_GROUPS.flatMap(g => g.assets).filter(a => a.kind !== "currency");
-  const quotePromises = allAssets.map(a => brapiQuoteSingle(a).catch(() => null));
-  const quoteResults = await Promise.all(quotePromises);
+  const quoteResults = await Promise.all(allAssets.map(a => quoteSingle(a).catch(() => null)));
   const quoteMap = new Map();
   quoteResults.forEach(q => { if (q) quoteMap.set(q.symbol, q); });
 
@@ -246,7 +309,7 @@ async function fetchMarket(force) {
   const fiiMap = new Map(fiiDetails.map(d => [d.symbol, d]));
 
   const groups = MARKET_GROUPS.map(group => {
-    if (group.id === "currency") return null; // currency tratado separadamente
+    if (group.id === "currency") return null;
     const quotes = group.assets.map(a => {
       const q = quoteMap.get(a.symbol);
       if (!q) return null;
@@ -271,10 +334,10 @@ async function fetchMarket(force) {
   const updatedAt = times.length ? new Date(Math.max(...times.map(d => d.getTime()))).toISOString() : null;
 
   const msg = [];
-  if (!process.env.BRAPI_API_KEY) msg.push("Configure BRAPI_API_KEY para carregar cotações da B3.");
+  if (!process.env.BRAPI_API_KEY && !process.env.BOLSAI_API_KEY) msg.push("Configure BRAPI_API_KEY e/ou BOLSAI_API_KEY para carregar cotações da B3.");
   if (index) msg.push("PTAX é a taxa de referência do BCB, publicada em dias úteis — pode diferir de casas de câmbio.");
 
-  const value = { groups, index, currency, updatedAt, source: "brapi.dev · Banco Central do Brasil (PTAX)", message: msg.join(" ") };
+  const value = { groups, index, currency, updatedAt, source: "brapi.dev · bolsai.com · BCB (PTAX)", message: msg.join(" ") };
   storeCache(cacheKey, value);
   return value;
 }
@@ -318,21 +381,41 @@ async function fetchMacro() {
   return value;
 }
 
-/* ───────────────────────── WEATHER (OPEN-METEO) ───────────────────────── */
+/* ───────────────────────── WEATHER (OPEN-METEO COM IS_DAY) ───────────────────────── */
 
 const WEATHER_CODES = {
-  0: { label: "Céu limpo", icon: "☀" }, 1: { label: "Predomínio de sol", icon: "🌤" },
-  2: { label: "Parcialmente nublado", icon: "⛅" }, 3: { label: "Nublado", icon: "☁" },
-  45: { label: "Neblina", icon: "🌫" }, 48: { label: "Neblina com geada", icon: "🌫" },
-  51: { label: "Garoa leve", icon: "🌦" }, 53: { label: "Garoa", icon: "🌦" },
-  55: { label: "Garoa intensa", icon: "🌧" }, 61: { label: "Chuva leve", icon: "🌧" },
-  63: { label: "Chuva", icon: "🌧" }, 65: { label: "Chuva forte", icon: "⛈" },
-  71: { label: "Neve leve", icon: "🌨" }, 73: { label: "Neve", icon: "🌨" },
-  75: { label: "Neve forte", icon: "❄" }, 80: { label: "Pancadas isoladas", icon: "🌦" },
-  81: { label: "Pancadas de chuva", icon: "🌧" }, 82: { label: "Pancadas fortes", icon: "⛈" },
-  95: { label: "Trovoadas", icon: "⛈" }, 96: { label: "Trovoadas com granizo", icon: "⛈" },
-  99: { label: "Trovoadas severas", icon: "⛈" }
+  0: { day: "Céu limpo", night: "Céu limpo", iconDay: "☀", iconNight: "🌙" },
+  1: { day: "Predomínio de sol", night: "Predomínio de céu limpo", iconDay: "🌤", iconNight: "🌙" },
+  2: { day: "Parcialmente nublado", night: "Parcialmente nublado", iconDay: "⛅", iconNight: "☁" },
+  3: { day: "Nublado", night: "Nublado", iconDay: "☁", iconNight: "☁" },
+  45: { day: "Neblina", night: "Neblina", iconDay: "🌫", iconNight: "🌫" },
+  48: { day: "Neblina com geada", night: "Neblina com geada", iconDay: "🌫", iconNight: "🌫" },
+  51: { day: "Garoa leve", night: "Garoa leve", iconDay: "🌦", iconNight: "🌧" },
+  53: { day: "Garoa", night: "Garoa", iconDay: "🌦", iconNight: "🌧" },
+  55: { day: "Garoa intensa", night: "Garoa intensa", iconDay: "🌧", iconNight: "🌧" },
+  61: { day: "Chuva leve", night: "Chuva leve", iconDay: "🌧", iconNight: "🌧" },
+  63: { day: "Chuva", night: "Chuva", iconDay: "🌧", iconNight: "🌧" },
+  65: { day: "Chuva forte", night: "Chuva forte", iconDay: "⛈", iconNight: "⛈" },
+  71: { day: "Neve leve", night: "Neve leve", iconDay: "🌨", iconNight: "🌨" },
+  73: { day: "Neve", night: "Neve", iconDay: "🌨", iconNight: "🌨" },
+  75: { day: "Neve forte", night: "Neve forte", iconDay: "❄", iconNight: "❄" },
+  80: { day: "Pancadas isoladas", night: "Pancadas isoladas", iconDay: "🌦", iconNight: "🌧" },
+  81: { day: "Pancadas de chuva", night: "Pancadas de chuva", iconDay: "🌧", iconNight: "🌧" },
+  82: { day: "Pancadas fortes", night: "Pancadas fortes", iconDay: "⛈", iconNight: "⛈" },
+  95: { day: "Trovoadas", night: "Trovoadas", iconDay: "⛈", iconNight: "⛈" },
+  96: { day: "Trovoadas com granizo", night: "Trovoadas com granizo", iconDay: "⛈", iconNight: "⛈" },
+  99: { day: "Trovoadas severas", night: "Trovoadas severas", iconDay: "⛈", iconNight: "⛈" }
 };
+
+function weatherMeta(code, isDay) {
+  const m = WEATHER_CODES[code];
+  if (!m) return { label: "—", icon: "·" };
+  const day = isDay !== 0; // is_day: 0 = noite, 1 = dia
+  return {
+    label: day ? m.day : (m.night || m.day),
+    icon: day ? (m.iconDay || m.day) : (m.iconNight || m.iconDay || m.day)
+  };
+}
 
 async function fetchWeather() {
   const hit = cached("weather", TTL.weather);
@@ -348,24 +431,38 @@ async function fetchWeather() {
   if (!r.ok) throw new Error("Previsão indisponível");
   const data = await r.json();
 
+  const isDay = data.current?.is_day; // 0 = noite, 1 = dia
+  const currentMeta = weatherMeta(data.current?.weather_code, isDay);
+
   const daily = data.daily || {};
   const days = [];
   for (let i = 0; i < 6; i++) {
     const code = daily.weather_code?.[i];
-    const meta = WEATHER_CODES[code] || { label: "—", icon: "·" };
+    // Previsão diária usa sempre o ícone diurno
+    const meta = weatherMeta(code, 1);
     days.push({
       date: daily.time?.[i], tempMax: daily.temperature_2m_max?.[i], tempMin: daily.temperature_2m_min?.[i],
       feelsMax: daily.apparent_temperature_max?.[i], feelsMin: daily.apparent_temperature_min?.[i],
       precipitationSum: daily.precipitation_sum?.[i], rainChance: daily.precipitation_probability_max?.[i],
       windMax: daily.wind_speed_10m_max?.[i], uv: daily.uv_index_max?.[i],
-      sunrise: daily.sunrise?.[i], sunset: daily.sunset?.[i], code, label: meta.label, icon: meta.icon
+      sunrise: daily.sunrise?.[i], sunset: daily.sunset?.[i], code,
+      label: meta.label, icon: meta.icon
     });
   }
 
   const value = {
-    current: { ...data.current, label: (WEATHER_CODES[data.current?.weather_code] || {}).label, icon: (WEATHER_CODES[data.current?.weather_code] || {}).icon, windKmh: data.current?.wind_speed_10m, uv: data.current?.uv_index },
-    today: days[0], forecast: days.slice(1, 6),
-    updatedAt: new Date().toISOString(), location: { name: "Timbó · SC", lat: -26.8242, lon: -49.2710 }
+    current: {
+      ...data.current,
+      label: currentMeta.label,
+      icon: currentMeta.icon,
+      is_day: isDay,
+      windKmh: data.current?.wind_speed_10m,
+      uv: data.current?.uv_index
+    },
+    today: days[0],
+    forecast: days.slice(1, 6), // 5 dias
+    updatedAt: new Date().toISOString(),
+    location: { name: "Timbó · SC", lat: -26.8242, lon: -49.2710 }
   };
   storeCache("weather", value);
   return value;
@@ -465,7 +562,7 @@ function clientApp() {
   let marketData = null;
   let activeMarketGroup = "all";
   let showAllMarket = false;
-  const PAGE_MARKET = 6;
+  const PAGE_MARKET = 8;
   let allMarketCards = [];
 
   let weatherData = null;
@@ -589,18 +686,16 @@ function clientApp() {
 
     if (!allMarketCards.length) { mg.innerHTML = '<div class="market-empty">Nenhuma cotação retornou para o filtro selecionado.</div>'; return; }
 
-    // Paginação: 6 por vez
     const shown = showAllMarket ? allMarketCards : allMarketCards.slice(0, PAGE_MARKET);
     mg.innerHTML = shown.map(marketCardHTML).join("");
 
-    // Botões de paginação do mercado
     const moreBtn = $("#market-load-more");
     const lessBtn = $("#market-load-less");
     if (moreBtn) moreBtn.classList.toggle("hidden", allMarketCards.length <= PAGE_MARKET || showAllMarket);
     if (lessBtn) lessBtn.classList.toggle("hidden", !showAllMarket);
 
     $("#market-updated").textContent = data.updatedAt ? fmtTs(data.updatedAt) : "—";
-    $("#market-note").textContent = data.message || `Fonte: ${data.source || "brapi.dev / BCB"}.`;
+    $("#market-note").textContent = data.message || `Fonte: ${data.source || "brapi.dev / bolsai / BCB"}.`;
 
     const ibov = data.index, usd = data.currency;
     if ($("#kpi-ibov")) { $("#kpi-ibov").textContent = ibov ? nf.format(ibov.price) : "—"; const k = $("#kpi-ibov-chg"); if (k && ibov && Number.isFinite(ibov.changePercent)) { const p = Number(ibov.changePercent); k.textContent = `${p > 0 ? "▲" : p < 0 ? "▼" : ""} ${nf.format(Math.abs(p))}%`; k.className = `kpi-change ${p > 0 ? "positive" : p < 0 ? "negative" : ""}`; } }
@@ -628,7 +723,7 @@ function clientApp() {
     catch { ["#macro-selic", "#macro-ipca12", "#macro-ipcaYtd", "#kpi-selic", "#kpi-ipca"].forEach(s => { const el = $(s); if (el) el.textContent = "—"; }); }
   }
 
-  /* WEATHER */
+  /* WEATHER — com ícone correto dia/noite */
   async function loadWeather() {
     try {
       const r = await fetch("/api?endpoint=weather"); if (!r.ok) throw new Error();
@@ -642,7 +737,8 @@ function clientApp() {
       $("#weather-humidity").textContent = `${Math.round(c.relative_humidity_2m)}%`;
       $("#weather-wind").textContent = `${Math.round(c.windKmh ?? 0)} km/h`;
       $("#weather-uv").textContent = c.uv != null ? nf.format(c.uv) : "—";
-      $(".weather-orb").textContent = c.icon || "·";
+      $(".weather-orb").textContent = c.icon || "·"; // ← agora usa ícone noturno quando for noite
+
       const fc = $("#weather-forecast");
       if (fc) fc.innerHTML = (data.forecast || []).map((d, i) => `
         <div class="forecast-day">
@@ -651,8 +747,9 @@ function clientApp() {
           <span class="fd-temp">${Math.round(d.tempMin)}° / ${Math.round(d.tempMax)}°</span>
           <span class="fd-rain">💧 ${d.rainChance ?? 0}% · ${nf.format(d.precipitationSum ?? 0)} mm</span>
         </div>`).join("");
+
       if ($("#kpi-weather")) $("#kpi-weather").textContent = `${Math.round(c.temperature_2m)}°`;
-      // Seção estendida de clima
+
       const cf = $("#climate-forecast");
       if (cf) cf.innerHTML = (data.forecast || []).map((d, i) => `
         <div class="climate-day">
@@ -746,6 +843,14 @@ function clientApp() {
   window.addEventListener("scroll", updateScrollUI, { passive: true }); updateScrollUI();
   btt?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
+  // ─── AUTO-REFRESH a cada 8 minutos (clima, mercado, macro) ───
+  setInterval(() => {
+    console.log("[JH NEWS] auto-refresh");
+    loadMarket();
+    loadWeather();
+    loadMacro();
+  }, 8 * 60 * 1000);
+
   loadNews(); loadMarket(); loadWeather(); loadMacro();
 }
 
@@ -756,9 +861,9 @@ export default async function handler(req, res) {
   try {
     if (endpoint === "client") { if (req.method !== "GET") return res.status(405).send("Método não permitido"); res.setHeader("Content-Type", "text/javascript; charset=utf-8"); setCacheHeaders(res, "public, max-age=300, stale-while-revalidate=600"); return res.status(200).send(`(${clientApp.toString()})();`); }
     if (endpoint === "news") { if (req.method !== "GET") return res.status(405).json({ error: "Método não permitido" }); setCacheHeaders(res, "s-maxage=300, stale-while-revalidate=900"); const hit = cached("news", TTL.news); if (hit) return res.status(200).json(hit); const value = await fetchNews(); storeCache("news", value); return res.status(200).json(value); }
-    if (endpoint === "market") { if (req.method !== "GET") return res.status(405).json({ message: "Método não permitido" }); const force = req.query?.fresh === "1"; setCacheHeaders(res, force ? "s-maxage=60, stale-while-revalidate=120" : "s-maxage=1200, stale-while-revalidate=2400"); return res.status(200).json(await fetchMarket(force)); }
+    if (endpoint === "market") { if (req.method !== "GET") return res.status(405).json({ message: "Método não permitido" }); const force = req.query?.fresh === "1"; setCacheHeaders(res, force ? "s-maxage=60, stale-while-revalidate=120" : "s-maxage=600, stale-while-revalidate=1200"); return res.status(200).json(await fetchMarket(force)); }
     if (endpoint === "macro") { if (req.method !== "GET") return res.status(405).json({ error: "Método não permitido" }); setCacheHeaders(res, "s-maxage=3600, stale-while-revalidate=7200"); return res.status(200).json(await fetchMacro()); }
-    if (endpoint === "weather") { if (req.method !== "GET") return res.status(405).json({ error: "Método não permitido" }); setCacheHeaders(res, "s-maxage=600, stale-while-revalidate=1200"); return res.status(200).json(await fetchWeather()); }
+    if (endpoint === "weather") { if (req.method !== "GET") return res.status(405).json({ error: "Método não permitido" }); setCacheHeaders(res, "s-maxage=480, stale-while-revalidate=960"); return res.status(200).json(await fetchWeather()); }
     if (endpoint === "summary") { setCacheHeaders(res, "no-store"); return await handleSummary(req, res); }
     return res.status(404).json({ error: "Endpoint não encontrado" });
   } catch (e) { console.error("[JH NEWS] erro no handler:", e); return res.status(502).json({ error: "Não foi possível buscar os dados agora." }); }
